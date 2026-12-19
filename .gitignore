@@ -23,3 +23,7 @@ fp-info-cache
 
 .DS_Store
 Thumbs.db
+
+# editor swap files
+*.kate-swp
+*.swp

@@ -36,6 +36,7 @@ board, so both cables are the same.
 
 ## Before you order it
 
+- Choose black solder mask and white text. The Gerber files do not carry the colour.
 - Check every part's rotation in the board maker's preview, the radio most of all.
 - Check parts are in stock. The MP1584EN is marked "not for new designs".
 - Use N20 motors with encoders that run on 3.3 V.

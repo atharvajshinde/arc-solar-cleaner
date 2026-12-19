@@ -12,7 +12,10 @@
 [![PCB: KiCad 10](https://img.shields.io/badge/PCB-KiCad%2010-314CB0?style=flat-square)](hardware/pcb/)
 [![Control Center: Qt6](https://img.shields.io/badge/Control%20Center-C%2B%2B20%20%2F%20Qt6-41CD52?style=flat-square)](control_center/)
 
-<img src="docs/media/a1_main.png" width="100%" alt="CAD render of the desert version on a row of panels" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/desert_robot_dark.webp">
+  <img src="docs/media/desert_robot_light.webp" width="100%" alt="CAD render of the desert version on a row of panels" />
+</picture>
 
 <sub>CAD render of the desert version.</sub>
 
@@ -28,9 +31,19 @@ designed it for solar parks in Rajasthan, where washing panels uses water the de
 
 ## Two robots
 
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/first_robot_dark.webp">
+  <img src="docs/media/first_robot_light.webp" width="100%" alt="CAD render of the first robot on its rails" />
+</picture>
+
+<sub>The first robot. This is a CAD render, not a photo.</sub>
+
+</div>
+
 | | First robot (`proto`) | Desert version (`product`) |
 |---|---|---|
-| | <img src="docs/build-manual/img/cover.webp" width="380" alt="First robot, CAD" /> | <img src="docs/media/a3_side_low.png" width="380" alt="Desert version, CAD" /> |
 | State | **Built, but it has not run yet** | **Designed only, never built** |
 | Frame | PETG prints on a 2020 beam | PA-CF and ASA prints, sealed box |
 | Electronics | ESP32 board and modules on a perfboard | Own circuit board with a LoRaWAN radio |
@@ -102,7 +115,10 @@ pio test -e native -e native_proto    # 140 tests on a PC, no robot needed
 
 ## Control Center
 
-<img src="docs/media/control_center.png" width="100%" alt="Control Center connected to the simulator" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/control_center_dark.png">
+  <img src="docs/media/control_center_light.png" width="100%" alt="Control Center connected to the simulator" />
+</picture>
 
 The desktop app drives the robot, plots its telemetry, saves each run and updates the firmware. Its simulator runs the
 robot's own control code, so you can **try it without a robot**:
@@ -115,7 +131,10 @@ build/bin/arc-control-center --sim
 
 ## Circuit board
 
-<img src="hardware/pcb/fabrication/arc_carrier_render_top.png" width="100%" alt="Circuit board, top side" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/circuit_board_dark.webp">
+  <img src="docs/media/circuit_board_light.webp" width="100%" alt="KiCad render of the circuit board in black" />
+</picture>
 
 Two layers, 95 × 78.5 mm with the radio tab. The design-rule check shows no errors. It has never been manufactured. The
 first robot uses a perfboard.

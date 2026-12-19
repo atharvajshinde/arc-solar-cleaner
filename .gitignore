@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+
+# PlatformIO
+.pio/
+compile_commands.json
+firmware/src/lora_keys.h
+
+# Control Center build
+control_center/build/
+
+# CAD output
+hardware/cad/exports/
+
+# KiCad
+*.kicad_prl
+*.lck
+fp-info-cache
+
+.DS_Store
+Thumbs.db

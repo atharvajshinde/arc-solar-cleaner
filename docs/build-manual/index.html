@@ -1,0 +1,1395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121316">
+<title>ARC Proto Build Manual — the first robot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap">
+<style>
+:root {
+  --bg: #ffffff;
+  --bg-alt: #f6f6f4;
+  --fg: #141413;
+  --muted: #575652;
+  --border: #d4d3cd;
+  --border-soft: #e8e7e2;
+  --accent: #0b6b7d;
+  --accent-bg: #eef7f9;
+  --warn: #9a4f00;
+  --paper: #ffffff;
+  --sans: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --gutter: clamp(16px, 3.5vw, 36px);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121316;
+    --bg-alt: #1b1d21;
+    --fg: #ededeb;
+    --muted: #a1a09a;
+    --border: #32343b;
+    --border-soft: #24262c;
+    --accent: #4ec3da;
+    --accent-bg: #16262b;
+    --warn: #e5a43a;
+    --paper: #eaeae5;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 20px;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 16px/1.6 var(--sans);
+  overflow-x: clip;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+img { max-width: 100%; height: auto; display: block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.25; font-weight: 700; }
+
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+
+/* top header */
+.site-head {
+  border-bottom: 1px solid var(--border);
+  padding-block: 14px;
+}
+.head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 16px;
+}
+.brand:hover { text-decoration: none; color: var(--accent); }
+.brand svg { width: 20px; height: 20px; flex: none; }
+.head-meta {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.top-nav a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 2px 0;
+}
+.top-nav a:hover { color: var(--fg); text-decoration: underline; }
+
+/* cover & table of contents */
+.doc-intro {
+  padding-block: 32px 28px;
+  border-bottom: 1px solid var(--border);
+}
+.doc-intro h1 {
+  font-size: clamp(1.65rem, 2.8vw, 2.2rem);
+  letter-spacing: -0.015em;
+}
+.doc-intro .lede {
+  margin: 12px 0 0;
+  max-width: 68ch;
+  color: var(--muted);
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  margin: 24px 0 0;
+  background: var(--bg-alt);
+}
+.summary-grid div {
+  padding: 12px 14px;
+  border-right: 1px solid var(--border-soft);
+}
+.summary-grid div:last-child { border-right: 0; }
+.summary-grid dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.summary-grid dd {
+  margin: 3px 0 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-top: 18px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { display: inline-block; flex: none; }
+.sw-new { width: 15px; height: 15px; border: 2px solid #1fb8d8; border-radius: 2px; background: var(--paper); }
+.sw-arr { width: 20px; height: 3px; background: #1fb8d8; position: relative; margin-right: 5px; }
+.sw-arr::after { content: ""; position: absolute; right: -6px; top: -4.5px; border: 6px solid transparent; border-left-color: #1fb8d8; border-right: 0; }
+.sw-key { width: 20px; height: 5px; background: #d9911f; border-radius: 1px; }
+.sw-tq { font-family: var(--mono); font-weight: 700; color: var(--fg); font-size: 12.5px; }
+
+.toc {
+  margin-top: 26px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-alt);
+}
+.toc h2 {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 32px;
+}
+.toc li {
+  break-inside: avoid;
+  padding-block: 3px;
+  font-size: 14.5px;
+}
+.toc-meta {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+/* sections & chapters */
+.chapter-sec {
+  padding-block: 40px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.chapter-head {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.chapter-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.chapter-head h2 {
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  letter-spacing: -0.01em;
+}
+.sec-anchor {
+  color: var(--fg);
+  text-decoration: none;
+}
+.sec-anchor:hover { color: var(--accent); text-decoration: underline; }
+.back-toc {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.back-toc:hover { color: var(--accent); text-decoration: underline; }
+.chapter-head p {
+  margin: 8px 0 0;
+  max-width: 68ch;
+  color: var(--muted);
+}
+.chapter-meta {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.chapter-meta strong { color: var(--fg); }
+
+/* steps */
+.step {
+  padding-block: 28px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.step:last-child { border-bottom: 0; }
+.step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin-bottom: 14px;
+}
+.step-no {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-alt);
+}
+.step-no:hover { border-color: var(--accent); text-decoration: none; }
+.step-head h3 {
+  font-size: 1.15rem;
+}
+.mirror-tag {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.kit-badge {
+  font-size: 13px;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 2px 8px;
+  background: var(--bg-alt);
+}
+.step-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  gap: 24px 32px;
+  align-items: start;
+}
+
+.figure {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.pic-box {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 6px;
+}
+.figure .pic {
+  width: 100%;
+  aspect-ratio: 1400 / 980;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.detail-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 8px;
+}
+.detail-card img {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  background: var(--paper);
+  border: 1px solid var(--border-soft);
+  border-radius: 2px;
+  cursor: zoom-in;
+}
+.detail-card div {
+  font-size: 13px;
+  color: var(--muted);
+}
+.detail-card strong {
+  display: block;
+  color: var(--fg);
+  font-size: 13.5px;
+  margin-bottom: 2px;
+}
+
+.info {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.parts-tray {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.pc {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  gap: 3px;
+  padding: 6px 5px;
+  border: 1px solid var(--border-soft);
+  border-radius: 2px;
+  background: var(--bg);
+  min-width: 0;
+}
+.pc-img {
+  width: 100%;
+  background: var(--paper);
+  border-radius: 2px;
+  padding: 3px;
+}
+.pc img {
+  width: 100%;
+  height: 64px;
+  object-fit: contain;
+  margin: 0 auto;
+}
+.pc b {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.pc small {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--fg);
+}
+.pc i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.pc.sub {
+  grid-column: span 2;
+}
+.pc.sub img {
+  height: 84px;
+}
+
+.do {
+  margin: 0;
+  padding-left: 1.35em;
+  display: grid;
+  gap: 8px;
+}
+.do li {
+  padding-left: 4px;
+  line-height: 1.5;
+}
+.do li::marker {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.spec {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px 14px;
+  font-size: 14.5px;
+}
+.spec dt {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  padding-top: 2px;
+}
+.spec dd { margin: 0; min-width: 0; }
+.tq {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-alt);
+  font-size: 13px;
+  color: var(--fg);
+}
+.chip svg { width: 13px; height: 13px; flex: none; }
+.chip .key-i { color: var(--warn); }
+.chip .tool-i { color: var(--muted); }
+
+.note {
+  border-left: 3px solid var(--warn);
+  background: var(--bg-alt);
+  border-top: 1px solid var(--border-soft);
+  border-right: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--border-soft);
+  border-radius: 0 3px 3px 0;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  color: var(--fg);
+}
+.note b {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--warn);
+  margin-bottom: 2px;
+}
+
+/* before / after reference sections */
+.prints {
+  display: grid;
+  gap: 24px;
+  margin-top: 24px;
+}
+.prints h3 {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.prints h3.warn { color: var(--warn); }
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 8px;
+}
+.inv-grid .pc { padding: 8px 6px 10px; border-color: var(--border); }
+.inv-grid .pc img { height: 78px; }
+
+.ref-blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 32px;
+  margin-top: 32px;
+}
+.ref-block { min-width: 0; }
+.ref-block h3 { font-size: 1.05rem; margin-bottom: 4px; }
+.ref-block > p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+.rules { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; font-size: 14.5px; }
+
+.tbl-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  text-align: left;
+  font-weight: 700;
+  color: var(--fg);
+  background: var(--bg-alt);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; }
+
+.finish-box {
+  margin-top: 24px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 8px;
+}
+.finish {
+  width: 100%;
+  cursor: zoom-in;
+}
+
+.foot {
+  padding-block: 28px calc(40px + env(safe-area-inset-bottom, 0px));
+  font-size: 13px;
+  color: var(--muted);
+}
+.foot p { margin: 0 0 6px; max-width: 72ch; }
+
+/* image zoom dialog */
+dialog.zoom {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  background: rgba(12, 13, 16, 0.92);
+  color: #ededeb;
+  display: grid;
+  place-items: center;
+}
+dialog.zoom:not([open]) { display: none; }
+dialog.zoom::backdrop { background: transparent; }
+dialog.zoom img {
+  max-width: min(94vw, 1400px);
+  max-height: 84dvh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid #32343b;
+  border-radius: 3px;
+  padding: 8px;
+}
+dialog.zoom .z-close {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 3px;
+  border: 1px solid #484a52;
+  background: #1b1d21;
+  color: #ededeb;
+  font: 500 13px/1 var(--mono);
+  cursor: pointer;
+}
+dialog.zoom .z-close:hover { border-color: #ededeb; }
+dialog.zoom .z-cap {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  left: 16px;
+  right: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #d0cfc9;
+  pointer-events: none;
+}
+
+/* proto manual: wiring steps (a drawn figure, full width) */
+.step.wide .step-grid { grid-template-columns: minmax(0, 1fr); }
+.diagram-box {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 8px;
+  overflow-x: auto;
+}
+.diagram-box svg.wd { display: block; width: 100%; min-width: 640px; height: auto; }
+.diagram-box .tbl-wrap { border: 0; }
+.diagram-box table { color: #141413; }
+.diagram-box th { background: #f6f6f4; color: #141413; }
+.diagram-box td { border-bottom-color: #e8e7e2; }
+tr.tr-sec td { font-weight: 700; background: var(--bg-alt); }
+.diagram-box tr.tr-sec td { background: #eef7f9; color: #0b6b7d; }
+pre.console {
+  margin: 0;
+  padding: 14px 16px;
+  background: #1b1d21;
+  color: #ededeb;
+  border-radius: 3px;
+  font: 13px/1.55 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.fig-note { margin: 8px 4px 2px; font-size: 13px; color: #575652; }
+
+@media (max-width: 880px) {
+  .step-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .ref-blocks { grid-template-columns: minmax(0, 1fr); }
+  .toc ul { columns: 1; }
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary-grid div:nth-child(2) { border-right: 0; }
+  .summary-grid div:nth-child(1),
+  .summary-grid div:nth-child(2) { border-bottom: 1px solid var(--border-soft); }
+}
+
+@media (max-width: 520px) {
+  .parts-tray { grid-template-columns: repeat(auto-fill, minmax(min(92px, 46%), 1fr)); }
+  .inv-grid { grid-template-columns: repeat(auto-fill, minmax(min(126px, 46%), 1fr)); }
+  .spec { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .spec dt { padding-top: 6px; }
+  .detail-card { grid-template-columns: 88px minmax(0, 1fr); }
+  .detail-card img { width: 88px; height: 88px; }
+}
+
+@media print {
+  :root {
+    --bg: #ffffff;
+    --bg-alt: #f7f7f5;
+    --fg: #000000;
+    --muted: #444444;
+    --border: #999999;
+    --border-soft: #cccccc;
+    --accent: #0b6b7d;
+    --paper: #ffffff;
+  }
+  .top-nav, .back-toc { display: none; }
+  .step { break-inside: avoid; }
+  .chapter-head { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<header class="site-head wrap">
+  <div class="head-row">
+    <a class="brand" href="#top"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 133" role="img" aria-label="ARC"><g fill="none" stroke="currentColor" stroke-width="15" stroke-linejoin="miter" stroke-miterlimit="10"><path d="M48.40 110.62 A46 46 0 1 1 91.60 110.62"/><path d="M40.00 84.00 L70 66.70 L100.00 84.00"/></g><g fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="miter" stroke-miterlimit="10"><path d="M2 123.50 L138 123.50"/></g></svg><span>ARC Proto Build Manual</span></a>
+    <span class="head-meta">Proto robot · 2026-12-12</span>
+  </div>
+  <nav class="top-nav" aria-label="Sections">
+    <a href="#before">00. Before you build</a><a href="#ch-1">01. Side frames</a><a href="#ch-2">02. Roller</a><a href="#ch-3">03. Spine</a><a href="#ch-4">04. Electronics on the bench</a><a href="#ch-5">05. Electronics box</a><a href="#ch-6">06. Main assembly</a><a href="#ch-7">07. On the rails</a><a href="#ch-8">08. Not fitted on this build</a><a href="#test">09. First run</a><a href="#parts">10. Parts list</a>
+  </nav>
+</header>
+<main id="top" class="wrap">
+<section class="doc-intro">
+  <h1>ARC proto robot — build manual</h1>
+  <p class="lede">The first robot, built from bought modules and plain PETG prints: no machine shop, no custom board. The CAD pictures are rendered from the proto CAD in the order the assembly gate checks, and the wiring diagrams take their pin numbers from the firmware itself. Do the electronics on the bench before anything goes in the box.</p>
+  <dl class="summary-grid">
+    <div><dt>Assembly steps</dt><dd>46</dd></div>
+    <div><dt>Carriage parts</dt><dd>122</dd></div>
+    <div><dt>Printed parts</dt><dd>30</dd></div>
+    <div><dt>Torque range</dt><dd>0.3–4 N·m</dd></div>
+    <div><dt>Firmware</dt><dd>2.2.0 proto</dd></div>
+  </dl>
+  <div class="legend" aria-label="Diagram key">
+    <span><i class="sw sw-new"></i>New in this step</span>
+    <span><i class="sw sw-arr"></i>Insertion path</span>
+    <span><i class="sw sw-key"></i>Hex key reach</span>
+    <span><span class="sw-tq">N·m</span>Tighten torque</span>
+  </div>
+  <nav class="toc" id="toc" aria-label="Table of contents">
+    <h2>Contents</h2>
+    <ul>
+      <li><a href="#before">00. Before you build</a><span class="toc-meta">30 printed · 29 tools</span></li><li><a href="#ch-1">01. Side frames</a><span class="toc-meta">steps 1–12 · 2×</span></li><li><a href="#ch-2">02. Roller</a><span class="toc-meta">steps 13–16</span></li><li><a href="#ch-3">03. Spine</a><span class="toc-meta">steps 17–17</span></li><li><a href="#ch-4">04. Electronics on the bench</a><span class="toc-meta">steps 18–25</span></li><li><a href="#ch-5">05. Electronics box</a><span class="toc-meta">steps 26–31</span></li><li><a href="#ch-6">06. Main assembly</a><span class="toc-meta">steps 32–42</span></li><li><a href="#ch-7">07. On the rails</a><span class="toc-meta">steps 43–45</span></li><li><a href="#ch-8">08. Not fitted on this build</a><span class="toc-meta">steps 46–46</span></li><li><a href="#test">09. First run</a></li><li><a href="#parts">10. Parts list</a><span class="toc-meta">122 parts · 59 kinds</span></li>
+    </ul>
+  </nav>
+</section>
+<section id="before" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#before">00. Before you build</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>Print the parts, charge the cells, check the bought parts, and read the battery rules. An evening of this saves reprinting a side plate.</p><div class="chapter-meta">30 printed parts · 29 tools</div></header><div class="prints"><div><h3>Proto ASA</h3><div class="inv-grid"><div class="pc"><div class="pc-img"><img src="img/part_25ga_motor_housing.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA motor housing</small><i>ASA · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_rear_cap.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA rear cap</small><i>ASA · printed</i></div></div></div><div><h3>Proto PETG</h3><div class="inv-grid"><div class="pc"><div class="pc-img"><img src="img/part_battery_strap.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Battery strap</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_drive_wheel_with_hub_printed_one_piece.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Drive wheel with hub (printed, one piece)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_drum_end_plug_printed.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Drum end plug (printed)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_left_bearing_cap_long_dome_printed.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Left bearing cap, long dome (printed)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_n20_motor_cap.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>N20 motor cap</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_n20_rear_cap.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>N20 rear cap</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_proto_box_petg.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Proto box (PETG)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_proto_cover_petg.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Proto cover (PETG)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_rail_wiper_with_switch_shelf.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Rail wiper with switch shelf</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_shaft_coupler_printed_2_heat_set_inserts.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Shaft coupler (printed, 2 heat-set inserts)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_side_plate_with_bottom_wheel_slot_printed_left_l.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Side plate with bottom-wheel slot (printed), left (L)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_side_plate_with_bottom_wheel_slot_printed_right.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Side plate with bottom-wheel slot (printed), right</small><i>PETG · printed</i></div></div></div><div><h3>Proto TPU</h3><div class="inv-grid"><div class="pc"><div class="pc-img"><img src="img/part_25ga_cap_gasket.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA cap gasket</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_wire_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA wire grommet</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_l_proto_flail_collar.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>L proto flail collar</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_n20_cap_gasket.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>N20 cap gasket</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_n20_wire_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>N20 wire grommet</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_r_proto_flail_collar.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>R proto flail collar</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_proto_stop_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>proto stop grommet</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_proto_wall_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>proto wall grommet</small><i>TPU 95A · printed</i></div></div></div></div><div class="ref-blocks"><div class="ref-block"><h3>1. Print</h3><p>All proto prints are PETG (folder first-robot/PETG), except the 25GA housing and its rear cap in ASA (first-robot/ASA): PETG softens too close to that motor&#x27;s heat. Print the two spare drive wheels too (the _x2 files).</p><div class="tbl-wrap"><table><thead><tr><th>Check</th><th>Pass when</th></tr></thead><tbody><tr><td>Bearing seats (PETG)</td><td>684 and 688 press in with a clamp: square, no wobble, no cracks.</td></tr><tr><td>Heat-set inserts</td><td>The M3 × 4 insert goes in square with the soldering iron and takes the grub screw.</td></tr><tr><td>Drive wheel bore</td><td>Pushes onto the N20 shaft by hand with no play. Two spare wheels are printed.</td></tr><tr><td>N20 housing pocket</td><td>The motor slides in without force and does not rattle.</td></tr></tbody></table></div></div><div class="ref-block"><h3>2. Measure and check the bought parts</h3><p>Do these before you print or solder.</p><div class="tbl-wrap"><table><thead><tr><th>Part</th><th>Check</th></tr></thead><tbody><tr><td>2S battery holder</td><td>voltage across its two leads with both cells in: about 7.4 V = series (needed). About 3.7 V = parallel: stop</td></tr><tr><td>18650 cells</td><td>each cell&#x27;s voltage: within 0.05 V of each other before they go in</td></tr><tr><td>ESP32 board</td><td>the metal can says WROOM (not WROVER), and count the perfboard holes between its two pin rows</td></tr><tr><td>N20 motor</td><td>shaft Ø3 and its D-flat: the printed drive wheel copies it</td></tr><tr><td>N20 encoder</td><td>the black magnet disc behind the board: it must fit the rear cap&#x27;s pocket, 8 mm deep</td></tr><tr><td>Rocker switch</td><td>cut-out 19.2 × 13 mm: the box is printed for it</td></tr><tr><td>Bottom wheel kit</td><td>M5 × 25 screw, spacer, nyloc nut (8 mm across flats): they must slide in the 3 mm wide slot</td></tr><tr><td>uPVC pipe</td><td>outside Ø40.0 and bore Ø36.0: the printed end plugs press into it, and the collars in first-robot/TPU slide over it. The collars in desert-version/TPU have a 41.2 mm bore and are loose on this pipe</td></tr><tr><td>Foam and microfibre</td><td>foam 4 mm thick; pile at least 2.5 mm; strip 25–30 mm wide</td></tr><tr><td>2020 beam</td><td>tapped M5 at both ends: an M5 screw turns in by hand</td></tr></tbody></table></div></div><div class="ref-block"><h3>3. Every screw, every time</h3><p>The rules behind every torque value in this manual.</p><ol class="rules"><li>Start every screw by hand for two turns.</li><li>Make sure the tool reaches it before you start.</li><li>At least three threads must engage.</li><li>Tighten to the torque in the step. Then paint a stripe across the head so you can see if it moves.</li></ol></div><div class="ref-block"><h3>4. Tool kit</h3><p>Everything the steps ask for. No torque screwdriver needed: snug means firm by hand on a short key, then stop.</p><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Vise or clamp</span><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>3 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>8 mm spanner</span><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2.5 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Soldering iron</span><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>1.5 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Pliers</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Hacksaw</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Sandpaper</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Ruler</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Scissors</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Thin double-sided tape</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Measuring tape</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Multimeter</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Small screwdriver</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Wire stripper</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Heat gun or lighter (heat-shrink)</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>USB cable</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Laptop with PlatformIO</span><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>4 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Medium threadlocker</span><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2 mm hex key</span><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2 mm hex key, 60 mm long</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Cable ties</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Soldering iron + solder</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Heat-shrink + lighter or heat gun</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Hex keys 1.5, 2, 2.5, 3, 4 mm</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Tape</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>USB cable + laptop</span></div></div><div class="ref-block"><h3>5. Battery safety</h3><p>Two 18650 cells hold a lot of energy.</p><ol class="rules"><li><b>Buy a Li-ion charger for loose 18650 cells and charge both cells before the first run, even new ones.</b> New cells usually arrive part charged. Below 7.2 V for the pair the robot refuses to start.</li><li>Fit the 3 A fuse before anything else on the battery + wire.</li><li>Never short the cells or the XT30 plug. Unplug the XT30 whenever you solder.</li><li>Charge the cells only outside the robot, in a proper Li-ion charger, and never unattended.</li><li>A cell that is hot, swollen or dented goes in a metal tin, outside.</li></ol></div></div></section>
+<section id="ch-1" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#ch-1">01. Side frames</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>Each printed side plate carries three V-wheels and an N20 drive motor with its encoder. Build the right one as shown, then the left one as its mirror image. The left side also gets the two end-stop switches.</p><div class="chapter-meta"><strong>Build 2×</strong> · Steps 1–12</div></header>
+<article class="step" id="step-1">
+  <div class="step-head"><a class="step-no" href="#step-1">Step 1</a><h3>Slotted side plate</h3><span class="mirror-tag">Right side shown · repeat mirrored on left</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_01.webp" alt="Step 1: Slotted side plate" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_side_plate_with_bottom_wheel_slot_printed_right.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Side plate with bottom-wheel slot (printed), right</small><i>PETG · printed</i></div></div>
+      <ol class="do"><li>Lay the right plate down with the wheel side (the inside face) up.</li><li>Clear any stringing from the holes. Every bore must be round and clean.</li><li>Clean the 3 mm wide vertical slot near the bottom: no strings, smooth walls. The bottom wheel&#x27;s screw slides in it.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>The 684 and 688 bearing seats are smooth. A 5 mm drill shank slides up and down the slot by hand.</dd></dl>
+      <div class="note"><b>Careful</b>The left plate is the mirror part, engraved L. Keep the two apart.</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-2">
+  <div class="step-head"><a class="step-no" href="#step-2">Step 2</a><h3>Press in both bearings from the inside face</h3><span class="mirror-tag">Right side shown · repeat mirrored on left</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_02.webp" alt="Step 2: Press in both bearings from the inside face" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_684_2rs_bearing.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>684-2RS bearing</small></div><div class="pc"><div class="pc-img"><img src="img/part_688_2rs_bearing.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>688-2RS bearing</small></div></div>
+      <ol class="do"><li>Start each bearing square in its seat by hand.</li><li>Press it in with the vise (or a clamp) until it sits flush. Push on the outer ring only.</li><li>The small 684 goes in the upper hole (roller rod). The large 688 goes in the front lower hole (drive wheel).</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Vise or clamp</span></div></dd><dt>Check</dt><dd>Both bearings sit flush and spin freely. No white stress marks on the plate.</dd></dl>
+      <div class="note"><b>Careful</b>Press slowly. Pushing on the inner ring ruins the bearing.</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-3">
+  <div class="step-head"><a class="step-no" href="#step-3">Step 3</a><h3>Rear wheel</h3><span class="mirror-tag">Right side shown · repeat mirrored on left</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_03.webp" alt="Step 3: Rear wheel" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_m5_button_screw_long.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>M5 button screw, long</small></div><div class="pc"><div class="pc-img"><img src="img/part_wheel_spacer.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Wheel spacer</small></div><div class="pc"><div class="pc-img"><img src="img/part_mini_v_wheel.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Mini V-wheel</small></div><div class="pc"><div class="pc-img"><img src="img/part_mr105_2rs_bearing.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>MR105-2RS bearing</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_nyloc_nut.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>M5 nyloc nut</small></div></div>
+      <ol class="do"><li>Take one V-wheel kit (wheel, two bearings, shim, spacer, M5 × 25 screw, nyloc nut).</li><li>Push the two bearings into the wheel by hand, one from each side.</li><li>Pass the M5 screw through the plate&#x27;s rear hole from the outside.</li><li>On the inside, stack the shim, the spacer, then the wheel, then the nyloc nut.</li><li>Hold the nut with the spanner and tighten the screw firmly.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">3–4 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>3 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>8 mm spanner</span></div></dd><dt>Check</dt><dd>The wheel spins freely and does not rock on the screw.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-4">
+  <div class="step-head"><a class="step-no" href="#step-4">Step 4</a><h3>Bottom wheel on the slot</h3><span class="mirror-tag">Right side shown · repeat mirrored on left</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_04.webp" alt="Step 4: Bottom wheel on the slot" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_m5_25_button_screw_wheel_kit.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>M5 × 25 button screw (wheel kit)</small></div><div class="pc"><div class="pc-img"><img src="img/part_wheel_spacer_wheel_kit.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Wheel spacer (wheel kit)</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_nyloc_nut_wheel_kit.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>M5 nyloc nut (wheel kit)</small></div><div class="pc"><div class="pc-img"><img src="img/part_mini_v_wheel.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Mini V-wheel</small></div><div class="pc"><div class="pc-img"><img src="img/part_mr105_2rs_bearing.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>MR105-2RS bearing</small></div></div>
+      <ol class="do"><li>Take a second V-wheel kit. Push its two bearings into the wheel.</li><li>Push the M5 × 25 screw through the slot from the outside.</li><li>On the inside, put the spacer and the wheel on the screw, then the nyloc nut.</li><li>Turn the nut on only finger-tight. You set this wheel on the rails at the end.</li><li>Start an M3 × 8 grub screw into the small hole in the plate&#x27;s bottom edge, under the slot, two turns only. Later it pushes the wheel up against the rail.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">Finger-tight now</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>3 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>8 mm spanner</span></div></dd><dt>Check</dt><dd>The wheel spins freely, and the screw slides up and down the slot with the nut loose.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-5">
+  <div class="step-head"><a class="step-no" href="#step-5">Step 5</a><h3>Motor housing and spacer gasket</h3><span class="mirror-tag">Right side shown · repeat mirrored on left</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_05.webp" alt="Step 5: Motor housing and spacer gasket" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_n20_motor_cap.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>N20 motor cap</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_n20_cap_gasket.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>N20 cap gasket</small><i>TPU 95A · printed</i></div></div>
+      <ol class="do"><li>Hold the motor housing on the outside of the plate, over the 688 bearing, with its raised top part pointing up.</li><li>Lay the thin TPU gasket on the housing&#x27;s back face, raised part up. The motor goes in through its window: the encoder board on the motor&#x27;s back is too wide to fit through later.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>The housing sits flat against the plate, and its two long screw holes line up with the plate&#x27;s.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-6">
+  <div class="step-head"><a class="step-no" href="#step-6">Step 6</a><h3>N20 motor, in from the open back</h3><span class="mirror-tag">Right side shown · repeat mirrored on left</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_06.webp" alt="Step 6: N20 motor, in from the open back" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_n20_gearmotor_with_hall_encoder.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>N20 gearmotor with Hall encoder</small></div></div>
+      <ol class="do"><li>Hold the motor with the encoder board&#x27;s white plug at the top.</li><li>Slide it into the housing from the back until its gearbox face meets the housing&#x27;s front wall. The shaft now pokes into the 688 bearing from outside.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>The motor sits fully in and does not rattle.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-7">
+  <div class="step-head"><a class="step-no" href="#step-7">Step 7</a><h3>Rear cap over the encoder</h3><span class="mirror-tag">Right side shown · repeat mirrored on left</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_07.webp" alt="Step 7: Rear cap over the encoder" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_n20_rear_cap.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>N20 rear cap</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_n20_wire_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>N20 wire grommet</small><i>TPU 95A · printed</i></div></div>
+      <ol class="do"><li>Plug the 6-wire encoder lead into the white socket on the encoder board.</li><li>Slip the soft TPU grommet over the lead and push it into the hole in the rear cap&#x27;s raised top part (it lines up with the plug).</li><li>Put the rear cap on, raised part up over the board, lining up the two screw holes.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>The cap sits flat on the gasket with no rocking. The lead runs straight out, not bent at the plug.</dd></dl>
+      <div class="note"><b>Careful</b>The black magnet disc and the two small sensors on the back of the encoder board sit in a board-wide pocket inside the cap, 8 mm deep. Caps printed before 10 Dec 2026 have no pocket (or a 6 mm one) and will not close: reprint them from the current files.</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-8">
+  <div class="step-head"><a class="step-no" href="#step-8">Step 8</a><h3>Two long cap screws</h3><span class="mirror-tag">Right side shown · repeat mirrored on left</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_08.webp" alt="Step 8: Two long cap screws" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_m3_45_socket_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M3 × 45 socket screw</small></div></div>
+      <ol class="do"><li>Start each screw by hand for two turns so it goes in straight.</li><li>Both are M3 × 45. Each one runs through cap and housing and threads into the plate.</li><li>Tighten both a little at a time so the cap pulls down evenly.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.6 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2.5 mm hex key</span></div></dd><dt>Check</dt><dd>The cap is seated all round and the motor cannot slide back.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-9">
+  <div class="step-head"><a class="step-no" href="#step-9">Step 9</a><h3>Drive wheel pushed on the motor shaft</h3><span class="mirror-tag">Right side shown · repeat mirrored on left</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_09.webp" alt="Step 9: Drive wheel pushed on the motor shaft" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_drive_wheel_with_hub_printed_one_piece.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Drive wheel with hub (printed, one piece)</small><i>PETG · printed</i></div></div>
+      <ol class="do"><li>From the inside of the plate, push the printed one-piece drive wheel&#x27;s long hub through the 688 bearing onto the N20 shaft. The D-shaped bore fits only one way round: turn the wheel until it drops on.</li><li>Push until the hub meets the motor face. The rear cap holds the motor while you push.</li><li>If it is too tight, open the bore a little with a 3 mm drill turned by hand. Never use a drill motor.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>Hold the housing and twist the wheel: no play on the shaft. The wheel turns the gearbox.</dd></dl>
+      <div class="note"><b>Careful</b>Two spare wheels are printed (the _x2 files). If a wheel ever turns on the shaft, fit a spare.</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-10">
+  <div class="step-head"><a class="step-no" href="#step-10">Step 10</a><h3>Build the left side the same way, as a mirror image</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_10.webp" alt="Step 10: Build the left side the same way, as a mirror image" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Repeat steps 1 to 9 with the L parts: the left plate (engraved L), the left housing, cap and drive wheel.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>You have two side frames that are mirror images of each other.</dd></dl>
+      <div class="note"><b>Careful</b>The left side has no big motor. Its roller bearing gets a small printed cap later.</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-11">
+  <div class="step-head"><a class="step-no" href="#step-11">Step 11</a><h3>Two switch shelves, left side only</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_11.webp" alt="Step 11: Two switch shelves, left side only" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_rail_wiper_with_switch_shelf.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Rail wiper with switch shelf</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_m3_8_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M3 × 8 button screw</small></div></div>
+      <ol class="do"><li>These printed blocks are the product&#x27;s rail wipers without their brushes. On the proto they only carry the end-stop switches.</li><li>Push each block&#x27;s pin into its hole in the inside face of the left plate: one at the front, one at the back.</li><li>Screw each on from the outside with an M3 × 8.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.6 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2.5 mm hex key</span></div></dd><dt>Check</dt><dd>Both blocks sit flat on the plate with their flat shelf pointing inward, away from the plate.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-12">
+  <div class="step-head"><a class="step-no" href="#step-12">Step 12</a><h3>End-stop switches, left side only</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_12.webp" alt="Step 12: End-stop switches, left side only" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_roller_lever_micro_switch.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Roller-lever micro-switch</small></div><div class="pc"><div class="pc-img"><img src="img/part_m2_14_socket_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>4×</b><small>M2 × 14 socket screw</small></div><div class="pc"><div class="pc-img"><img src="img/part_m2_nut.webp" alt="" loading="lazy" width="360" height="280"></div><b>4×</b><small>M2 nut</small></div></div>
+      <ol class="do"><li>Solder a 2-wire lead, about 40 cm long, to each switch: one wire on COM, one on NO (normally open). Leave NC empty. Cover each joint with heat-shrink.</li><li>Mark the front switch&#x27;s lead with tape (F) and the rear one&#x27;s (R). The rear one is home.</li><li>Hold a switch under the front shelf, roller end pointing forward, away from the robot.</li><li>Push two M2 × 14 up from below through the switch and the shelf. Put a drop of medium threadlocker on each tip and run an M2 nut onto it on top of the shelf.</li><li>Fit the other switch under the rear shelf the same way, roller pointing backward.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">Snug (M2 into a nut, threadlocker)</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Soldering iron</span><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>1.5 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Pliers</span></div></dd><dt>Check</dt><dd>Each roller is the first thing on the left side to reach past the robot&#x27;s end. It clicks when pressed lightly. The multimeter (beep mode) beeps across COM and NO only while you press.</dd></dl>
+      <div class="note"><b>Careful</b>The leads go into the box through its left cable hole, to ESP32 pins 32 (front) and 33 (rear).</div>
+    </div>
+  </div>
+</article></section><section id="ch-2" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#ch-2">02. Roller</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>The cleaning roller: a plain uPVC pipe with the two TPU chevron flail collars, printed end plugs and microfibre strips on the crests, on a bought Ø4 steel rod.</p><div class="chapter-meta">Steps 13–16</div></header>
+<article class="step" id="step-13">
+  <div class="step-head"><a class="step-no" href="#step-13">Step 13</a><h3>Pipe and flail collars</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_13.webp" alt="Step 13: Pipe and flail collars" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_upvc_pipe_40_320_mm.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>uPVC pipe Ø40, 320 mm</small></div><div class="pc"><div class="pc-img"><img src="img/part_l_proto_flail_collar.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>L proto flail collar</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_r_proto_flail_collar.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>R proto flail collar</small><i>TPU 95A · printed</i></div></div>
+      <ol class="do"><li>Cut the 40 mm uPVC pipe square to 320 mm. Sand the cut ends flat and remove the burr.</li><li>Slide the left collar over the left half of the pipe and the right collar over the right half.</li><li>Turn them so the crests meet in a V at the middle (the chevron).</li><li>Push both until they touch at the middle. Their outer ends line up with the pipe ends.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Hacksaw</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Sandpaper</span></div></dd><dt>Check</dt><dd>The two collars touch at the middle with no gap and do not turn on the pipe by hand.</dd></dl>
+      <div class="note"><b>Careful</b>Left and right collars are different parts. Check the label on each.</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-14">
+  <div class="step-head"><a class="step-no" href="#step-14">Step 14</a><h3>End plugs</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_14.webp" alt="Step 14: End plugs" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_drum_end_plug_printed.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Drum end plug (printed)</small><i>PETG · printed</i></div></div>
+      <ol class="do"><li>Press a printed plug into each end until its flange sits on the pipe.</li><li>Screw an M3 × 4 set screw a few turns into each plug&#x27;s small side hole. Leave it loose.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>Both plugs sit flush and do not turn in the pipe by hand.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-15">
+  <div class="step-head"><a class="step-no" href="#step-15">Step 15</a><h3>Steel rod through the plugs</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_15.webp" alt="Step 15: Steel rod through the plugs" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_4_steel_rod_400_mm_bought_uncut.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Ø4 steel rod, 400 mm (bought, uncut)</small></div></div>
+      <ol class="do"><li>Slide the bought Ø4 × 400 mm rod through both plugs. Use it uncut.</li><li>Set it so the right end sticks out 35 mm past the right plug&#x27;s hub. The extra 10 mm comes out on the left.</li><li>Tighten the two plug set screws onto the rod.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.4 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>1.5 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Ruler</span></div></dd><dt>Check</dt><dd>Spin the rod: the pipe turns with it and runs true.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-16">
+  <div class="step-head"><a class="step-no" href="#step-16">Step 16</a><h3>Microfibre strips on the crests</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_16.webp" alt="Step 16: Microfibre strips on the crests" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Cut the microfibre cloth into 12 strips, 8 mm wide and 185 mm long (a model value: one strip per crest, 6 on each collar). Cut along the weave so the edges do not shed.</li><li>Put thin double-sided tape along the top of each crest (the flat 6.6 mm head), following its curve from the collar&#x27;s outer end to the middle.</li><li>Press one strip onto each taped crest, pile side out. Trim any overhang at the ends.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Scissors</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Thin double-sided tape</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Measuring tape</span></div></dd><dt>Check</dt><dd>Every crest has a strip, stuck down along its whole length. Measure round the roller with a tape over the strips: about 165 mm (Ø52–53 mm, a model value).</dd></dl>
+      <div class="note"><b>Careful</b>The crests stop 1.1 mm short of the glass on purpose: only the pile touches the panel. If the roller measures under 160 mm round, the cloth is too thin: double the strips or pick a plusher cloth.</div>
+    </div>
+  </div>
+</article></section><section id="ch-3" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#ch-3">03. Spine</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>The 2020 aluminium crossbeam that ties the two side plates together.</p><div class="chapter-meta">Steps 17–17</div></header>
+<article class="step" id="step-17">
+  <div class="step-head"><a class="step-no" href="#step-17">Step 17</a><h3>Beam and two T-nuts</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_17.webp" alt="Step 17: Beam and two T-nuts" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_2020_v_slot_beam_350_mm.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>2020 V-slot beam, 350 mm</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_t_nut.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 T-nut</small></div></div>
+      <ol class="do"><li>Use the 340 mm beam bought tapped M5 at both ends. Check: an M5 screw turns in by hand at each end.</li><li>Slide one M5 T-nut in from each end of the top slot.</li><li>Move each one about 60 mm from the centre.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>Both T-nuts slide freely and sit roughly where the box screws will land.</dd></dl>
+      <div class="note"><b>Careful</b>The beam must be tapped M5 at both ends. Our first build failed because the beam was not tapped.</div>
+    </div>
+  </div>
+</article></section><section id="ch-4" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#ch-4">04. Electronics on the bench</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>Solder the electronics on the perfboard on a table, before anything goes in the box. Work through these steps in order. The pictures are wiring diagrams: one colour per kind of wire. Keep the battery unplugged until a step tells you to plug it in.</p><div class="chapter-meta">Steps 18–25</div></header>
+<article class="step wide" id="step-18">
+  <div class="step-head"><a class="step-no" href="#step-18">Step 18</a><h3>Set the 5 V converter before anything else</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="diagram-box"><svg class="wd" viewBox="0 0 1100 330" role="img" aria-label="Setting the Mini360 converter to 5.0 V with a multimeter" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif"><rect width="1100" height="330" fill="#ffffff"/><rect x="40" y="60" width="170" height="110" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="125.0" y="82" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">Battery</text><text x="125.0" y="100" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">pack, 6.0–8.4 V</text><text x="203" y="100" font-size="13" text-anchor="end" font-weight="400" fill="#141413">+</text><text x="203" y="145" font-size="13" text-anchor="end" font-weight="400" fill="#141413">−</text><rect x="420" y="50" width="220" height="140" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="530.0" y="72" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">Mini360</text><text x="530.0" y="90" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">turn the brass screw</text><text x="427" y="100" font-size="13" text-anchor="start" font-weight="400" fill="#141413">IN+</text><text x="427" y="145" font-size="13" text-anchor="start" font-weight="400" fill="#141413">IN−</text><text x="633" y="100" font-size="13" text-anchor="end" font-weight="400" fill="#141413">OUT+</text><text x="633" y="145" font-size="13" text-anchor="end" font-weight="400" fill="#141413">OUT−</text><polyline points="210,95 420,95" fill="none" stroke="#c62828" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="210,140 420,140" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="530" cy="150" r="12" fill="#d4a017" stroke="#141413" stroke-width="1.5"/><line x1="522" y1="150" x2="538" y2="150" stroke="#141413" stroke-width="2"/><rect x="860" y="50" width="200" height="140" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="960.0" y="72" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">Multimeter</text><text x="960.0" y="90" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">DC volts (V⎓)</text><text x="960" y="135" font-size="34" text-anchor="middle" font-weight="700" fill="#141413">5.0 V</text><polyline points="640,95 860,95" fill="none" stroke="#c62828" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="640,140 860,140" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="750" y="85" font-size="12" text-anchor="middle" font-weight="400" fill="#575652">red probe</text><text x="750" y="160" font-size="12" text-anchor="middle" font-weight="400" fill="#575652">black probe</text><text x="40" y="240" font-size="13.5" text-anchor="start" font-weight="400" fill="#141413">1. Pack on IN.   2. Meter on OUT.   3. Turn the screw slowly until the meter reads 5.0 V.   4. Only then wire OUT+ to the ESP32&#x27;s VIN.</text><text x="40" y="270" font-size="13.5" text-anchor="start" font-weight="700" fill="#c62828">An unset converter can put the full pack voltage on the ESP32 and destroy it.</text></svg></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Solder two short wires to the Mini360&#x27;s IN+ and IN−, and clip them to the battery pack: IN+ to the pack&#x27;s +, IN− to its −.</li><li>Set the multimeter to DC volts. Probe OUT+ (red probe) and OUT− (black probe).</li><li>Turn the tiny brass screw on the Mini360 slowly until the meter reads 5.0 V (4.9–5.1 V is fine).</li><li>Unclip the pack.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Multimeter</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Small screwdriver</span></div></dd><dt>Check</dt><dd>5.0 V on OUT. Never connect the ESP32 to an unset converter: it can output the full pack voltage and kill the ESP32.</dd></dl>
+      <div class="note"><b>Careful</b>Mark the set converter with a dot of paint on the screw so nobody turns it later.</div>
+    </div>
+  </div>
+</article>
+<article class="step wide" id="step-19">
+  <div class="step-head"><a class="step-no" href="#step-19">Step 19</a><h3>Plan the perfboard</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="diagram-box"><svg class="wd" viewBox="0 0 1184 487" role="img" aria-label="Perfboard layout inside the proto box, top view" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif"><rect width="1184" height="487" fill="#ffffff"/><rect x="30.0" y="30.0" width="864.0" height="367.2" rx="3" fill="#ffffff" stroke="#141413" stroke-width="2.4"/><rect x="44.4" y="76.8" width="334.8" height="154.8" rx="3" fill="#fde7d3" stroke="#141413" stroke-width="1.6"/><text x="211.8" y="143.8" font-size="13" text-anchor="middle" font-weight="700" fill="#141413">2S battery holder</text><text x="211.8" y="176.20000000000002" font-size="11.5" text-anchor="middle" font-weight="400" fill="#575652">XT30 plug to the board</text><rect x="397.2" y="44.4" width="324.0" height="252.0" rx="3" fill="#e6f0e3" stroke="#141413" stroke-width="1.6"/><rect x="426.0" y="55.2" width="198.0" height="111.6" rx="3" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="525.0" y="106.0" font-size="12.5" text-anchor="middle" font-weight="700" fill="#141413">ESP32</text><text x="525.0" y="127.60000000000001" font-size="11" text-anchor="middle" font-weight="400" fill="#575652">USB end ←</text><rect x="638.4" y="217.2" width="64.8" height="57.6" rx="3" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="670.8000000000001" y="241.0" font-size="12.5" text-anchor="middle" font-weight="700" fill="#141413">DRV #1</text><text x="670.8000000000001" y="262.6" font-size="11" text-anchor="middle" font-weight="400" fill="#575652">wheels</text><rect x="638.4" y="145.2" width="64.8" height="57.6" rx="3" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="670.8000000000001" y="169.0" font-size="12.5" text-anchor="middle" font-weight="700" fill="#141413">DRV #2</text><text x="670.8000000000001" y="190.6" font-size="11" text-anchor="middle" font-weight="400" fill="#575652">roller</text><rect x="418.8" y="195.6" width="90.0" height="79.2" rx="3" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="463.8" y="239.20000000000002" font-size="12.5" text-anchor="middle" font-weight="700" fill="#141413">INA219</text><rect x="526.8" y="234.5" width="62.3" height="40.3" rx="3" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="557.94" y="258.64" font-size="12.5" text-anchor="middle" font-weight="700" fill="#141413">5 V</text><rect x="631.2" y="49.8" width="84.6" height="84.6" rx="3" fill="none" stroke="#1565c0" stroke-width="1.6" stroke-dasharray="5 4"/><text x="672.6" y="88.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#1565c0">screw</text><text x="672.6" y="106.0" font-size="11.5" text-anchor="middle" font-weight="700" fill="#1565c0">terminals ×3</text><rect x="526.8" y="174.0" width="104.4" height="53.3" rx="3" fill="none" stroke="#1565c0" stroke-width="1.6" stroke-dasharray="5 4"/><text x="582.6" y="193.84" font-size="11.5" text-anchor="middle" font-weight="700" fill="#1565c0">capacitors,</text><text x="582.6" y="211.84" font-size="11.5" text-anchor="middle" font-weight="700" fill="#1565c0">10 kΩ pull-ups</text><circle cx="406.2" cy="287.4" r="5" fill="#fff" stroke="#141413" stroke-width="1.6"/><circle cx="712.2" cy="287.4" r="5" fill="#fff" stroke="#141413" stroke-width="1.6"/><circle cx="406.2" cy="53.4" r="5" fill="#fff" stroke="#141413" stroke-width="1.6"/><circle cx="712.2" cy="53.4" r="5" fill="#fff" stroke="#141413" stroke-width="1.6"/><text x="462.0" y="421.2" font-size="13" text-anchor="middle" font-weight="700" fill="#141413">FRONT WALL: rocker switch</text><text x="908.0" y="183.6" font-size="12.5" text-anchor="start" font-weight="700" fill="#141413">Right cable hole:</text><text x="908.0" y="201.6" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">right N20, roller</text><text x="908.0" y="231.6" font-size="12.5" text-anchor="start" font-weight="700" fill="#141413">Left cable holes:</text><text x="908.0" y="249.6" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">left N20, end-stops</text><text x="908.0" y="279.6" font-size="12" text-anchor="start" font-weight="400" fill="#575652">Top view, to scale</text><text x="908.0" y="295.6" font-size="12" text-anchor="start" font-weight="400" fill="#575652">(CAD positions).</text><text x="908.0" y="311.6" font-size="12" text-anchor="start" font-weight="400" fill="#1565c0">Dashed = suggested.</text><text x="908.0" y="337.6" font-size="12" text-anchor="start" font-weight="700" fill="#141413">Board: 90 × 70 mm, cut</text><text x="908.0" y="353.6" font-size="12" text-anchor="start" font-weight="700" fill="#141413">from the 9 × 15 cm one.</text></svg></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Lay the modules on the perfboard as drawn, before soldering anything. Front of the box is at the bottom of the drawing. ESP32 along the back, its USB end pointing left. INA219 and the 5 V converter along the front. The two motor drivers on the right: #1 (wheels) at the front, #2 (roller) behind it.</li><li>Solder female header strips for the ESP32 and the two motor drivers, so they can be unplugged and swapped. Solder the INA219 and the converter by their pins.</li><li>Solder three 2-pin screw terminals in the back-right corner: left wheel, right wheel, roller.</li><li>Keep the middle gap free for the two 470 µF capacitors and the four 10 kΩ resistors.</li><li>The battery&#x27;s XT30 lead and the switch wires come in at the board&#x27;s left edge.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Soldering iron</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Pliers</span></div></dd><dt>Check</dt><dd>Nothing overhangs the perfboard edge. The four corner holes stay clear for the screws.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step wide" id="step-20">
+  <div class="step-head"><a class="step-no" href="#step-20">Step 20</a><h3>Power path: fuse, switch and current sensor</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="diagram-box"><svg class="wd" viewBox="0 0 1100 560" role="img" aria-label="Power wiring: battery, fuse, switch, INA219, VM rail and ground rail" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif"><rect width="1100" height="560" fill="#ffffff"/><rect x="20" y="45" width="150" height="95" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="95.0" y="67" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">Battery</text><text x="95.0" y="85" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">2S 18650, 6.0–8.4 V</text><text x="163" y="117" font-size="13" text-anchor="end" font-weight="400" fill="#141413">+</text><text x="97" y="159" font-size="13" text-anchor="start" font-weight="400" fill="#141413">−</text><polyline points="90,140 90,470" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="90" cy="470" r="5" fill="#222222"/><text x="100" y="185" font-size="12" text-anchor="start" font-weight="400" fill="#575652">XT30 plug</text><polyline points="170,112 185,112 185,75 200,75" fill="none" stroke="#c62828" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="200" y="62" width="80" height="26" rx="4" fill="#fff" stroke="#141413" stroke-width="1.6"/><text x="240" y="80" font-size="12.5" text-anchor="middle" font-weight="700" fill="#141413">FUSE 3 A</text><text x="240" y="52" font-size="11.5" text-anchor="middle" font-weight="400" fill="#575652">close to the battery</text><polyline points="280,75 390,75" fill="none" stroke="#c62828" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="335" y="140" font-size="11.5" text-anchor="middle" font-weight="400" fill="#575652">No charge socket on the proto:</text><text x="335" y="156" font-size="11.5" text-anchor="middle" font-weight="400" fill="#575652">flat cells are swapped for charged ones.</text><rect x="390" y="52" width="90" height="46" rx="5" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="435" y="72" font-size="13.5" text-anchor="middle" font-weight="700" fill="#141413">Rocker</text><text x="435" y="89" font-size="13.5" text-anchor="middle" font-weight="700" fill="#141413">switch</text><polyline points="480,75 530,75" fill="none" stroke="#c62828" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><rect x="530" y="8" width="160" height="147" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="610.0" y="30" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">INA219</text><text x="610.0" y="48" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">current sensor</text><text x="537" y="80" font-size="13" text-anchor="start" font-weight="400" fill="#141413">VIN+</text><text x="683" y="80" font-size="13" text-anchor="end" font-weight="400" fill="#141413">VIN−</text><text x="617" y="174" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND</text><polyline points="610,155 610,470" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="610" cy="470" r="5" fill="#222222"/><text x="700" y="40" font-size="11.5" text-anchor="start" font-weight="400" fill="#575652">logic pins: see &#x27;ESP32 signal wires&#x27;</text><polyline points="690,75 740,75 740,225" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="740" cy="225" r="5" fill="#e65100"/><polyline points="445,225 1070,225" fill="none" stroke="#e65100" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><text x="1070" y="215" font-size="13" text-anchor="end" font-weight="700" fill="#e65100">VM rail</text><rect x="400" y="285" width="140" height="110" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="470.0" y="307" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">Mini360</text><text x="470.0" y="325" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">5 V converter</text><polyline points="445,225 445,285" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="445" cy="225" r="5" fill="#e65100"/><text x="452" y="278" font-size="13" text-anchor="start" font-weight="400" fill="#141413">IN+</text><text x="447" y="414" font-size="13" text-anchor="start" font-weight="400" fill="#141413">IN−</text><text x="512" y="414" font-size="13" text-anchor="start" font-weight="400" fill="#141413">OUT−</text><polyline points="440,395 440,470" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="440" cy="470" r="5" fill="#222222"/><polyline points="505,395 505,470" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="505" cy="470" r="5" fill="#222222"/><text x="533" y="345" font-size="13" text-anchor="end" font-weight="400" fill="#141413">OUT+</text><rect x="600" y="285" width="140" height="110" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="670.0" y="307" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">ESP32</text><text x="670.0" y="325" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">dev board</text><polyline points="540,340 600,340" fill="none" stroke="#6a1b9a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="607" y="345" font-size="13" text-anchor="start" font-weight="400" fill="#141413">VIN</text><text x="570" y="330" font-size="12" text-anchor="middle" font-weight="700" fill="#6a1b9a">5.0 V</text><text x="677" y="414" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND</text><polyline points="670,395 670,470" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="670" cy="470" r="5" fill="#222222"/><rect x="800" y="285" width="120" height="110" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="860.0" y="307" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">DRV8833 #1</text><text x="860.0" y="325" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">wheels</text><polyline points="860,225 860,285" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="860" cy="225" r="5" fill="#e65100"/><text x="867" y="278" font-size="13" text-anchor="start" font-weight="400" fill="#141413">VM</text><text x="867" y="414" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND</text><polyline points="860,395 860,470" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="860" cy="470" r="5" fill="#222222"/><polyline points="782,225 782,410" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="782" cy="225" r="5" fill="#e65100"/><polyline points="782,410 782,435.0" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="782,445.0 782,470" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><line x1="771" y1="435.0" x2="793" y2="435.0" stroke="#141413" stroke-width="2.6"/><line x1="771" y1="445.0" x2="793" y2="445.0" stroke="#141413" stroke-width="2.6"/><circle cx="782" cy="470" r="5" fill="#222222"/><text x="786" y="455" font-size="11.5" text-anchor="start" font-weight="400" fill="#575652">470 µF</text><rect x="950" y="285" width="120" height="110" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="1010.0" y="307" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">DRV8833 #2</text><text x="1010.0" y="325" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">roller</text><polyline points="1010,225 1010,285" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="1010" cy="225" r="5" fill="#e65100"/><text x="1017" y="278" font-size="13" text-anchor="start" font-weight="400" fill="#141413">VM</text><text x="1017" y="414" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND</text><polyline points="1010,395 1010,470" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="1010" cy="470" r="5" fill="#222222"/><polyline points="932,225 932,410" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="932" cy="225" r="5" fill="#e65100"/><polyline points="932,410 932,435.0" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="932,445.0 932,470" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><line x1="921" y1="435.0" x2="943" y2="435.0" stroke="#141413" stroke-width="2.6"/><line x1="921" y1="445.0" x2="943" y2="445.0" stroke="#141413" stroke-width="2.6"/><circle cx="932" cy="470" r="5" fill="#222222"/><text x="936" y="455" font-size="11.5" text-anchor="start" font-weight="400" fill="#575652">470 µF</text><text x="1070" y="520" font-size="11.5" text-anchor="end" font-weight="400" fill="#575652">Motor outputs go to the screw terminals: see &#x27;Motor drivers&#x27;</text><polyline points="40,470 1070,470" fill="none" stroke="#222222" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><text x="1070" y="492" font-size="13" text-anchor="end" font-weight="700" fill="#141413">GND rail: one ground for everything</text><text x="20" y="520" font-size="12.5" text-anchor="start" font-weight="400" fill="#575652">Lines that cross without a dot are not joined. Use the thickest wire you have on the red and orange path.</text><polyline points="20,545 46,545" fill="none" stroke="#c62828" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="52" y="550" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Battery + (before the switch)</text><polyline points="267.0,545 293.0,545" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="299.0" y="550" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">VM motor supply, 6.0–8.4 V</text><polyline points="493.0,545 519.0,545" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="525.0" y="550" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Ground</text><polyline points="579.0,545 605.0,545" fill="none" stroke="#6a1b9a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="611.0" y="550" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">5.0 V</text></svg></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Battery + goes through the 3 A blade fuse first. Fit the fuse holder as close to the battery as you can.</li><li>After the fuse, the wire goes to the rocker switch. There is no charge socket on this build: flat cells come out and charged ones go in.</li><li>From the switch, go to the INA219&#x27;s VIN+. Its VIN− is the start of the motor supply rail (VM).</li><li>Run VM to both motor drivers&#x27; VM pins and to the converter&#x27;s IN+.</li><li>Join every ground into one rail: battery −, both drivers, converter IN− and OUT−, ESP32 GND, INA219 GND.</li><li>Converter OUT+ (set to 5.0 V) goes to the ESP32&#x27;s VIN pin.</li><li>Solder a 470 µF capacitor across VM and GND right next to each motor driver. The stripe on the capacitor marks its − leg.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Soldering iron</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Wire stripper</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Heat gun or lighter (heat-shrink)</span></div></dd><dt>Check</dt><dd>Thick wire on the red and orange path (battery → fuse → switch → INA219 → drivers). Every joint covered with heat-shrink.</dd></dl>
+      <div class="note"><b>Careful</b>The fuse holder (3 A blade) goes in the battery + wire, as close to the XT30 as you can. Don&#x27;t power anything from the battery until the fuse is in.</div>
+    </div>
+  </div>
+</article>
+<article class="step wide" id="step-21">
+  <div class="step-head"><a class="step-no" href="#step-21">Step 21</a><h3>Motor drivers</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="diagram-box"><svg class="wd" viewBox="0 0 1100 640" role="img" aria-label="Motor drivers: DRV8833 #1 for the wheels, DRV8833 #2 for the roller with joined channels" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif"><rect width="1100" height="640" fill="#ffffff"/><rect x="420" y="30" width="200" height="260" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="520.0" y="52" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">DRV8833 #1</text><text x="520.0" y="70" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">the two wheels</text><text x="427" y="97" font-size="13" text-anchor="start" font-weight="400" fill="#141413">VM</text><polyline points="420,92 380,92" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="97" font-size="13" text-anchor="end" font-weight="400" fill="#141413">VM rail</text><text x="427" y="125" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND</text><polyline points="420,120 380,120" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="125" font-size="13" text-anchor="end" font-weight="400" fill="#141413">GND</text><text x="427" y="153" font-size="13" text-anchor="start" font-weight="400" fill="#141413">AIN1</text><polyline points="420,148 380,148" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="153" font-size="13" text-anchor="end" font-weight="400" fill="#141413">ESP32 16</text><text x="427" y="181" font-size="13" text-anchor="start" font-weight="400" fill="#141413">AIN2</text><polyline points="420,176 380,176" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="181" font-size="13" text-anchor="end" font-weight="400" fill="#141413">ESP32 17</text><text x="427" y="209" font-size="13" text-anchor="start" font-weight="400" fill="#141413">BIN1</text><polyline points="420,204 380,204" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="209" font-size="13" text-anchor="end" font-weight="400" fill="#141413">ESP32 18</text><text x="427" y="237" font-size="13" text-anchor="start" font-weight="400" fill="#141413">BIN2</text><polyline points="420,232 380,232" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="237" font-size="13" text-anchor="end" font-weight="400" fill="#141413">ESP32 19</text><text x="427" y="265" font-size="13" text-anchor="start" font-weight="400" fill="#141413">SLP</text><polyline points="420,260 380,260" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="265" font-size="13" text-anchor="end" font-weight="400" fill="#141413">3.3 V</text><text x="613" y="125" font-size="13" text-anchor="end" font-weight="400" fill="#141413">AOUT1</text><polyline points="620,120 660,120" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="666" y="125" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Left N20  M1</text><text x="613" y="153" font-size="13" text-anchor="end" font-weight="400" fill="#141413">AOUT2</text><polyline points="620,148 660,148" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="666" y="153" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Left N20  M2</text><text x="613" y="195" font-size="13" text-anchor="end" font-weight="400" fill="#141413">BOUT1</text><polyline points="620,190 660,190" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="666" y="195" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Right N20  M1</text><text x="613" y="223" font-size="13" text-anchor="end" font-weight="400" fill="#141413">BOUT2</text><polyline points="620,218 660,218" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="666" y="223" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Right N20  M2</text><text x="666" y="104" font-size="12" text-anchor="start" font-weight="400" fill="#575652">to each motor&#x27;s screw terminal</text><rect x="420" y="340" width="200" height="260" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="520.0" y="362" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">DRV8833 #2</text><text x="520.0" y="380" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">roller: both channels joined</text><text x="427" y="407" font-size="13" text-anchor="start" font-weight="400" fill="#141413">VM</text><polyline points="420,402 380,402" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="407" font-size="13" text-anchor="end" font-weight="400" fill="#141413">VM rail</text><text x="427" y="435" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND</text><polyline points="420,430 380,430" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="435" font-size="13" text-anchor="end" font-weight="400" fill="#141413">GND</text><text x="427" y="463" font-size="13" text-anchor="start" font-weight="400" fill="#141413">AIN1</text><text x="427" y="491" font-size="13" text-anchor="start" font-weight="400" fill="#141413">BIN1</text><polyline points="420,458 400,458 400,486 420,486" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="400" cy="472" r="5" fill="#1565c0"/><polyline points="400,472 360,472" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="354" y="477" font-size="13" text-anchor="end" font-weight="400" fill="#141413">ESP32 25</text><text x="354" y="493" font-size="11.5" text-anchor="end" font-weight="400" fill="#575652">joined</text><text x="427" y="519" font-size="13" text-anchor="start" font-weight="400" fill="#141413">AIN2</text><text x="427" y="547" font-size="13" text-anchor="start" font-weight="400" fill="#141413">BIN2</text><polyline points="420,514 400,514 400,542 420,542" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="400" cy="528" r="5" fill="#222222"/><polyline points="400,528 360,528" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="354" y="533" font-size="13" text-anchor="end" font-weight="400" fill="#141413">GND</text><text x="354" y="549" font-size="11.5" text-anchor="end" font-weight="400" fill="#575652">joined</text><text x="427" y="581" font-size="13" text-anchor="start" font-weight="400" fill="#141413">SLP</text><polyline points="420,576 380,576" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="374" y="581" font-size="13" text-anchor="end" font-weight="400" fill="#141413">3.3 V</text><text x="613" y="445" font-size="13" text-anchor="end" font-weight="400" fill="#141413">AOUT1</text><text x="613" y="473" font-size="13" text-anchor="end" font-weight="400" fill="#141413">BOUT1</text><polyline points="620,440 640,440 640,468 620,468" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="640" cy="454" r="5" fill="#6d6d6d"/><polyline points="640,454 680,454" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="686" y="459" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Roller motor  +</text><text x="613" y="515" font-size="13" text-anchor="end" font-weight="400" fill="#141413">AOUT2</text><text x="613" y="543" font-size="13" text-anchor="end" font-weight="400" fill="#141413">BOUT2</text><polyline points="620,510 640,510 640,538 620,538" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="640" cy="524" r="5" fill="#6d6d6d"/><polyline points="640,524 680,524" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="686" y="529" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Roller motor  −</text><text x="686" y="580" font-size="12" text-anchor="start" font-weight="400" fill="#575652">Roller turns the wrong way? Swap its two</text><text x="686" y="596" font-size="12" text-anchor="start" font-weight="400" fill="#575652">motor wires. Never fix it in software.</text><polyline points="20,625 46,625" fill="none" stroke="#e65100" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="52" y="630" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">VM motor supply, 6.0–8.4 V</text><polyline points="246.0,625 272.0,625" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="278.0" y="630" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Ground</text><polyline points="332.0,625 358.0,625" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="364.0" y="630" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">3.3 V</text><polyline points="411.0,625 437.0,625" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="443.0" y="630" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Signal</text><polyline points="497.0,625 523.0,625" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="529.0" y="630" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Motor wire</text></svg></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Driver #1 (wheels): AIN1/AIN2 and BIN1/BIN2 go to the ESP32 pins in the diagram. AOUT1/AOUT2 go to the left wheel&#x27;s screw terminal, BOUT1/BOUT2 to the right wheel&#x27;s.</li><li>Driver #2 (roller): join AIN1 to BIN1 and wire them to ESP32 pin 25. Join AIN2 to BIN2 and wire them to GND. Join AOUT1 to BOUT1 and AOUT2 to BOUT2: those two pairs go to the roller&#x27;s terminal.</li><li>On both drivers, connect the sleep pin (SLP, nSLEEP, EEP or STBY) to 3.3 V. Leave the fault pin (FLT) empty.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Soldering iron</span></div></dd><dt>Check</dt><dd>Sleep pins at 3.3 V on both boards. If one is left floating, the firmware reports DRIVE_STALL.</dd></dl>
+      <div class="note"><b>Careful</b>Shops print different names on the same pins (VM = VCC = VMOT; AIN1 = IN1). The table under the diagram lists them.</div>
+    </div>
+  </div>
+</article>
+<article class="step wide" id="step-22">
+  <div class="step-head"><a class="step-no" href="#step-22">Step 22</a><h3>ESP32 signal wires</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="diagram-box"><svg class="wd" viewBox="0 0 1100 520" role="img" aria-label="ESP32 pin map for the proto robot" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif"><rect width="1100" height="520" fill="#ffffff"/><rect x="430" y="30" width="240" height="410" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="550.0" y="52" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">ESP32 dev board</text><text x="550.0" y="70" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">WROOM-32, 38 pins (top view)</text><text x="437" y="105" font-size="13" text-anchor="start" font-weight="400" fill="#141413">16</text><polyline points="430,100 390,100" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="105" font-size="13" text-anchor="end" font-weight="400" fill="#141413">DRV8833 #1 AIN1 (left wheel)</text><text x="437" y="139" font-size="13" text-anchor="start" font-weight="400" fill="#141413">17</text><polyline points="430,134 390,134" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="139" font-size="13" text-anchor="end" font-weight="400" fill="#141413">DRV8833 #1 AIN2 (left wheel)</text><text x="437" y="173" font-size="13" text-anchor="start" font-weight="400" fill="#141413">18</text><polyline points="430,168 390,168" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="173" font-size="13" text-anchor="end" font-weight="400" fill="#141413">DRV8833 #1 BIN1 (right wheel)</text><text x="437" y="207" font-size="13" text-anchor="start" font-weight="400" fill="#141413">19</text><polyline points="430,202 390,202" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="207" font-size="13" text-anchor="end" font-weight="400" fill="#141413">DRV8833 #1 BIN2 (right wheel)</text><text x="437" y="241" font-size="13" text-anchor="start" font-weight="400" fill="#141413">25</text><polyline points="430,236 390,236" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="241" font-size="13" text-anchor="end" font-weight="400" fill="#141413">DRV8833 #2 AIN1 + BIN1, joined (roller)</text><text x="437" y="275" font-size="13" text-anchor="start" font-weight="400" fill="#141413">22</text><polyline points="430,270 390,270" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="275" font-size="13" text-anchor="end" font-weight="400" fill="#141413">INA219 SDA</text><text x="437" y="309" font-size="13" text-anchor="start" font-weight="400" fill="#141413">23</text><polyline points="430,304 390,304" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="309" font-size="13" text-anchor="end" font-weight="400" fill="#141413">INA219 SCL</text><text x="437" y="343" font-size="13" text-anchor="start" font-weight="400" fill="#141413">3V3</text><polyline points="430,338 390,338" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="343" font-size="13" text-anchor="end" font-weight="400" fill="#141413">INA219 VCC, encoder VCC ×2, SLP ×2, pull-ups</text><text x="437" y="377" font-size="13" text-anchor="start" font-weight="400" fill="#141413">VIN</text><polyline points="430,372 390,372" fill="none" stroke="#6a1b9a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="377" font-size="13" text-anchor="end" font-weight="400" fill="#141413">Mini360 OUT+ (5.0 V)</text><text x="437" y="411" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND</text><polyline points="430,406 390,406" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="384" y="411" font-size="13" text-anchor="end" font-weight="400" fill="#141413">GND rail</text><text x="663" y="105" font-size="13" text-anchor="end" font-weight="400" fill="#141413">32</text><polyline points="670,100 710,100" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="716" y="105" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Front end-stop NO</text><text x="663" y="139" font-size="13" text-anchor="end" font-weight="400" fill="#141413">33</text><polyline points="670,134 710,134" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="716" y="139" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Rear (home) end-stop NO</text><text x="663" y="173" font-size="13" text-anchor="end" font-weight="400" fill="#141413">34</text><polyline points="670,168 710,168" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="716" y="173" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Left encoder C1 (A) + 10 kΩ to 3.3 V</text><text x="663" y="207" font-size="13" text-anchor="end" font-weight="400" fill="#141413">35</text><polyline points="670,202 710,202" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="716" y="207" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Left encoder C2 (B) + 10 kΩ to 3.3 V</text><text x="663" y="241" font-size="13" text-anchor="end" font-weight="400" fill="#141413">36 (VP)</text><polyline points="670,236 710,236" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="716" y="241" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Right encoder C1 (A) + 10 kΩ to 3.3 V</text><text x="663" y="275" font-size="13" text-anchor="end" font-weight="400" fill="#141413">39 (VN)</text><polyline points="670,270 710,270" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="716" y="275" font-size="13" text-anchor="start" font-weight="400" fill="#141413">Right encoder C2 (B) + 10 kΩ to 3.3 V</text><text x="662" y="319" font-size="12.5" text-anchor="end" font-weight="700" fill="#575652">Leave empty:</text><text x="662" y="337" font-size="12.5" text-anchor="end" font-weight="400" fill="#575652">21, 26, 27, 4</text><text x="716" y="319" font-size="12" text-anchor="start" font-weight="400" fill="#575652">Pins 34–39 take 3.3 V at most and have no</text><text x="716" y="335" font-size="12" text-anchor="start" font-weight="400" fill="#575652">pull-up of their own: the 10 kΩ are needed.</text><text x="20" y="480" font-size="12.5" text-anchor="start" font-weight="400" fill="#575652">Pin numbers come straight from the firmware (firmware/src/main.cpp, namespace Pins). The board prints them as 16, D16 or IO16.</text><polyline points="20,506 46,506" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="52" y="511" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Ground</text><polyline points="106.0,506 132.0,506" fill="none" stroke="#6a1b9a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="138.0" y="511" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">5.0 V</text><polyline points="185.0,506 211.0,506" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="217.0" y="511" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">3.3 V</text><polyline points="264.0,506 290.0,506" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="296.0" y="511" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Signal</text></svg></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Wire each used ESP32 pin to the place shown. Thin wire is fine for all of these.</li><li>The INA219 talks to the ESP32 on two wires: SDA to pin 22, SCL to pin 23. Its VCC goes to 3.3 V.</li><li>Leave pins 21, 26, 27 and 4 empty: the product uses them for the blower and the radio.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Soldering iron</span></div></dd><dt>Check</dt><dd>Check the metal can on the ESP32 says WROOM, not WROVER (on a WROVER board, pins 16 and 17 are taken). Stop and ask if it says WROVER.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step wide" id="step-23">
+  <div class="step-head"><a class="step-no" href="#step-23">Step 23</a><h3>Encoder and end-stop leads</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="diagram-box"><svg class="wd" viewBox="0 0 1100 580" role="img" aria-label="Encoder leads, pull-up resistors and end-stop switches" xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif"><rect width="1100" height="580" fill="#ffffff"/><rect x="40" y="30" width="150" height="220" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="115.0" y="52" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">Left N20</text><text x="115.0" y="70" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">encoder plug, 6 wires</text><text x="183" y="97" font-size="13" text-anchor="end" font-weight="400" fill="#141413">M1</text><polyline points="190,92 230,92" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="236" y="97" font-size="13" text-anchor="start" font-weight="400" fill="#141413">DRV8833 #1 AOUT1</text><text x="183" y="123" font-size="13" text-anchor="end" font-weight="400" fill="#141413">GND</text><polyline points="190,118 230,118" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="236" y="123" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND rail</text><text x="183" y="149" font-size="13" text-anchor="end" font-weight="400" fill="#141413">C1 (A)</text><polyline points="190,144 230,144" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="236" y="149" font-size="13" text-anchor="start" font-weight="400" fill="#141413">ESP32 34</text><text x="183" y="175" font-size="13" text-anchor="end" font-weight="400" fill="#141413">C2 (B)</text><polyline points="190,170 230,170" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="236" y="175" font-size="13" text-anchor="start" font-weight="400" fill="#141413">ESP32 35</text><text x="183" y="201" font-size="13" text-anchor="end" font-weight="400" fill="#141413">VCC</text><polyline points="190,196 230,196" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="236" y="201" font-size="13" text-anchor="start" font-weight="400" fill="#141413">3.3 V (never 5 V)</text><text x="183" y="227" font-size="13" text-anchor="end" font-weight="400" fill="#141413">M2</text><polyline points="190,222 230,222" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="236" y="227" font-size="13" text-anchor="start" font-weight="400" fill="#141413">DRV8833 #1 AOUT2</text><rect x="580" y="30" width="150" height="220" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="655.0" y="52" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">Right N20</text><text x="655.0" y="70" font-size="12.5" text-anchor="middle" font-weight="400" fill="#575652">encoder plug, 6 wires</text><text x="723" y="97" font-size="13" text-anchor="end" font-weight="400" fill="#141413">M1</text><polyline points="730,92 770,92" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="776" y="97" font-size="13" text-anchor="start" font-weight="400" fill="#141413">DRV8833 #1 BOUT1</text><text x="723" y="123" font-size="13" text-anchor="end" font-weight="400" fill="#141413">GND</text><polyline points="730,118 770,118" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="776" y="123" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND rail</text><text x="723" y="149" font-size="13" text-anchor="end" font-weight="400" fill="#141413">C1 (A)</text><polyline points="730,144 770,144" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="776" y="149" font-size="13" text-anchor="start" font-weight="400" fill="#141413">ESP32 36 (VP)</text><text x="723" y="175" font-size="13" text-anchor="end" font-weight="400" fill="#141413">C2 (B)</text><polyline points="730,170 770,170" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="776" y="175" font-size="13" text-anchor="start" font-weight="400" fill="#141413">ESP32 39 (VN)</text><text x="723" y="201" font-size="13" text-anchor="end" font-weight="400" fill="#141413">VCC</text><polyline points="730,196 770,196" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="776" y="201" font-size="13" text-anchor="start" font-weight="400" fill="#141413">3.3 V (never 5 V)</text><text x="723" y="227" font-size="13" text-anchor="end" font-weight="400" fill="#141413">M2</text><polyline points="730,222 770,222" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="776" y="227" font-size="13" text-anchor="start" font-weight="400" fill="#141413">DRV8833 #1 BOUT2</text><text x="40" y="300" font-size="15" text-anchor="start" font-weight="700" fill="#141413">Pull-ups: one 10 kΩ resistor per encoder signal</text><text x="140" y="335" font-size="13" text-anchor="end" font-weight="400" fill="#141413">ESP32 34</text><polyline points="150,330 190,330" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="190,330 198,330 204.16666666666666,324 216.5,336 228.83333333333334,324 241.16666666666669,336 253.5,324 265.83333333333337,336 272,330 280,330" fill="none" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><text x="235.0" y="320" font-size="11.5" text-anchor="middle" font-weight="400" fill="#575652">10 kΩ</text><polyline points="280,330 320,330" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="140" y="365" font-size="13" text-anchor="end" font-weight="400" fill="#141413">ESP32 35</text><polyline points="150,360 190,360" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="190,360 198,360 204.16666666666666,354 216.5,366 228.83333333333334,354 241.16666666666669,366 253.5,354 265.83333333333337,366 272,360 280,360" fill="none" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><text x="235.0" y="350" font-size="11.5" text-anchor="middle" font-weight="400" fill="#575652"></text><polyline points="280,360 320,360" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="140" y="395" font-size="13" text-anchor="end" font-weight="400" fill="#141413">ESP32 36 (VP)</text><polyline points="150,390 190,390" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="190,390 198,390 204.16666666666666,384 216.5,396 228.83333333333334,384 241.16666666666669,396 253.5,384 265.83333333333337,396 272,390 280,390" fill="none" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><text x="235.0" y="380" font-size="11.5" text-anchor="middle" font-weight="400" fill="#575652"></text><polyline points="280,390 320,390" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="140" y="425" font-size="13" text-anchor="end" font-weight="400" fill="#141413">ESP32 39 (VN)</text><polyline points="150,420 190,420" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="190,420 198,420 204.16666666666666,414 216.5,426 228.83333333333334,414 241.16666666666669,426 253.5,414 265.83333333333337,426 272,420 280,420" fill="none" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><text x="235.0" y="410" font-size="11.5" text-anchor="middle" font-weight="400" fill="#575652"></text><polyline points="280,420 320,420" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><polyline points="320,320 320,430" fill="none" stroke="#2e7d32" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><text x="330" y="380" font-size="13" text-anchor="start" font-weight="700" fill="#2e7d32">3.3 V</text><text x="560" y="300" font-size="15" text-anchor="start" font-weight="700" fill="#141413">End-stops: roller-lever switches, COM and NO only</text><rect x="560" y="330" width="190" height="80" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="655.0" y="352" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">Front switch</text><text x="743" y="379" font-size="13" text-anchor="end" font-weight="400" fill="#141413">NO</text><text x="743" y="401" font-size="13" text-anchor="end" font-weight="400" fill="#141413">COM</text><polyline points="750,374 790,374" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="796" y="379" font-size="13" text-anchor="start" font-weight="400" fill="#141413">ESP32 32</text><polyline points="750,396 790,396" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="796" y="401" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND rail</text><rect x="560" y="425" width="190" height="80" rx="6" fill="#f6f6f4" stroke="#141413" stroke-width="1.6"/><text x="655.0" y="447" font-size="15" text-anchor="middle" font-weight="700" fill="#141413">Rear (home) switch</text><text x="743" y="474" font-size="13" text-anchor="end" font-weight="400" fill="#141413">NO</text><text x="743" y="496" font-size="13" text-anchor="end" font-weight="400" fill="#141413">COM</text><polyline points="750,469 790,469" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="796" y="474" font-size="13" text-anchor="start" font-weight="400" fill="#141413">ESP32 33</text><polyline points="750,491 790,491" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="796" y="496" font-size="13" text-anchor="start" font-weight="400" fill="#141413">GND rail</text><text x="560" y="535" font-size="12" text-anchor="start" font-weight="400" fill="#575652">NC stays empty. The firmware turns on the ESP32&#x27;s own pull-ups for these two pins.</text><polyline points="20,566 46,566" fill="none" stroke="#222222" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="52" y="571" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Ground</text><polyline points="106.0,566 132.0,566" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="138.0" y="571" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">3.3 V</text><polyline points="185.0,566 211.0,566" fill="none" stroke="#1565c0" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="217.0" y="571" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Signal</text><polyline points="271.0,566 297.0,566" fill="none" stroke="#6d6d6d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><text x="303.0" y="571" font-size="12.5" text-anchor="start" font-weight="400" fill="#141413">Motor wire</text></svg></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Each N20&#x27;s 6-wire encoder lead: M1 and M2 go to that motor&#x27;s screw terminal (the motor power), VCC to 3.3 V, GND to the ground rail, C1 and C2 to the ESP32 pins in the diagram.</li><li>Solder one 10 kΩ resistor from each of the four encoder signal pins (34, 35, 36, 39) to 3.3 V.</li><li>End-stops: both COM wires to ground. Front switch NO to pin 32, rear (home) switch NO to pin 33.</li><li>Leave the motor and switch leads long and unplugged for now: they join the board when it is in the box on the robot.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Soldering iron</span></div></dd><dt>Check</dt><dd>Encoder VCC goes to 3.3 V, never 5 V: pins 34–39 take 3.3 V at most.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step wide" id="step-24">
+  <div class="step-head"><a class="step-no" href="#step-24">Step 24</a><h3>Check with the meter before any power</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="diagram-box"><div class="tbl-wrap"><table><thead><tr><th>Check</th><th>Meter</th><th>Probe</th><th>Pass</th></tr></thead><tbody><tr class="tr-sec"><td colspan="4">Battery unplugged, ESP32 out of its socket</td></tr><tr><td>Short on the pack wires</td><td>Beep</td><td>Board side of the XT30: + to −</td><td>No beep</td></tr><tr><td>Short on the motor supply</td><td>Beep</td><td>VM rail to GND</td><td>No beep (one short chirp while the capacitors charge is fine)</td></tr><tr><td>Short on 5 V</td><td>Beep</td><td>Converter OUT+ to GND</td><td>No beep</td></tr><tr><td>Short on 3.3 V</td><td>Beep</td><td>ESP32 socket&#x27;s 3V3 pin to GND</td><td>No beep</td></tr><tr><td>One ground</td><td>Beep</td><td>Each GND point (both drivers, INA219, converter, ESP32 socket) to battery −</td><td>Beep every time</td></tr><tr><td>Signal wires</td><td>Beep</td><td>Each used ESP32 socket pin to where the pin map sends it</td><td>Beep every time</td></tr><tr><td>Pull-ups</td><td>Ohms (Ω)</td><td>ESP32 socket pins 34, 35, 36 and 39 to the 3V3 pin</td><td>About 10 kΩ each</td></tr><tr class="tr-sec"><td colspan="4">Battery plugged in, switch OFF</td></tr><tr><td>Switch cuts power</td><td>DC volts</td><td>VM rail to GND</td><td>0 V</td></tr><tr class="tr-sec"><td colspan="4">Switch ON (ESP32 still out)</td></tr><tr><td>Motor supply</td><td>DC volts</td><td>VM rail to GND</td><td>Pack voltage, 6.0–8.4 V</td></tr><tr><td>5 V for the ESP32</td><td>DC volts</td><td>ESP32 socket&#x27;s VIN pin to GND</td><td>4.9–5.1 V</td></tr><tr><td>Nothing hot</td><td>Finger</td><td>Every module, after one minute</td><td>Nothing warm. Switch OFF before the ESP32 goes in</td></tr></tbody></table></div></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Battery unplugged, ESP32 out of its socket.</li><li>Work down the table under the picture. Beep mode for the first rows, volts for the rest.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Multimeter</span></div></dd><dt>Check</dt><dd>Every row passes. If one fails, find the joint before you go on: a short here can burn the pack wires or the ESP32.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step wide" id="step-25">
+  <div class="step-head"><a class="step-no" href="#step-25">Step 25</a><h3>Flash the firmware and power up on the bench</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="diagram-box"><pre class="console">$ pio run -e proto -t upload
+...
+[ARC] Project A.R.C. gantry controller, firmware 2.2.0 (proto build), reset reason ...
+
+STATUS
+{&quot;v_bat&quot;:7.84,&quot;i_mA&quot;:95,...,&quot;state&quot;:&quot;IDLE&quot;,...,&quot;lim&quot;:0,...}
+
+(press the front end-stop) STATUS  -&gt;  ...&quot;lim&quot;:1...
+(press the rear end-stop)  STATUS  -&gt;  ...&quot;lim&quot;:2...</pre><p class="fig-note">Example output: your numbers will differ. v_bat is the pack voltage the INA219 measures; compare it with the multimeter. Ask for HELP to list every command.</p></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Plug the ESP32 into its socket. Connect USB only (no battery yet).</li><li>On the laptop, inside firmware/: pio run -e proto -t upload.</li><li>Open the serial monitor at 115200 baud. The first lines must say (proto build).</li><li>Plug in the battery and switch on. Type STATUS: v_bat must read the pack voltage (7.2–8.4 V charged).</li><li>Press each end-stop by hand while typing STATUS: lim shows 1 (front) or 2 (rear).</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>USB cable</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Laptop with PlatformIO</span></div></dd><dt>Check</dt><dd>(proto build) in the banner, v_bat close to what the meter reads on the pack, both switches seen.</dd></dl>
+      <div class="note"><b>Careful</b>Motors stay unplugged on the bench. The first motor test is in &#x27;First run&#x27;, with the robot built.</div>
+    </div>
+  </div>
+</article></section><section id="ch-5" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#ch-5">05. Electronics box</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>The printed PETG box holds the battery and the perfboard. It sits on the beam on the same two clamp screws as the product&#x27;s tray.</p><div class="chapter-meta">Steps 26–31</div></header>
+<article class="step" id="step-26">
+  <div class="step-head"><a class="step-no" href="#step-26">Step 26</a><h3>Power switch and cable grommets into the box</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_26.webp" alt="Step 26: Power switch and cable grommets into the box" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_proto_box_petg.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Proto box (PETG)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_rocker_power_switch_dpst.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Rocker power switch (DPST)</small></div><div class="pc"><div class="pc-img"><img src="img/part_proto_wall_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>proto wall grommet</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_proto_stop_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>proto stop grommet</small><i>TPU 95A · printed</i></div></div>
+      <ol class="do"><li>Clean the printed box: every boss hole open, no stringing in the two clamp holes in the floor.</li><li>Snap the rocker switch into the front wall from outside.</li><li>Cover the round Ø11 hole left of the switch with two layers of electrical tape, inside and out. It was for a charge socket that this build does not use.</li><li>Run a fingertip round the three cable holes (two left, one right). Remove any burr so no edge can cut a wire.</li><li>Squeeze each soft TPU grommet and push it into its hole from outside until both lips sit flat on the wall. The small one goes in the rear left hole (end-stop leads).</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>The switch clicks in and cannot be pulled out. The Ø11 hole is taped shut.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-27">
+  <div class="step-head"><a class="step-no" href="#step-27">Step 27</a><h3>Perfboard into the box</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_27.webp" alt="Step 27: Perfboard into the box" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_perfboard_9_7_cm.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Perfboard 9 × 7 cm</small></div><div class="pc"><div class="pc-img"><img src="img/part_esp32_dev_board_on_headers.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>ESP32 dev board on headers</small></div><div class="pc"><div class="pc-img"><img src="img/part_drv8833_driver_n20s.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>DRV8833 driver (N20s)</small></div><div class="pc"><div class="pc-img"><img src="img/part_drv8833_driver_roller.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>DRV8833 driver (roller)</small></div><div class="pc"><div class="pc-img"><img src="img/part_ina219_module.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>INA219 module</small></div><div class="pc"><div class="pc-img"><img src="img/part_5_v_buck_module.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>5 V buck module</small></div></div>
+      <ol class="do"><li>Solder the switch and charge-socket wires from the power-path step to the switch and socket tabs. Cover the tabs with heat-shrink.</li><li>Lower the finished perfboard onto the four bosses, ESP32 USB end toward the left.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>The board sits on all four bosses. No wire is pinched under it.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-28">
+  <div class="step-head"><a class="step-no" href="#step-28">Step 28</a><h3>Four perfboard screws</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_28.webp" alt="Step 28: Four perfboard screws" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_m3_8_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>4×</b><small>M3 × 8 button screw</small></div></div>
+      <ol class="do"><li>Screw the four M3 × 8 through the board corners into the bosses. Just snug.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.3 N·m, just snug</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2.5 mm hex key</span></div></dd><dt>Check</dt><dd>The board does not rock.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-29">
+  <div class="step-head"><a class="step-no" href="#step-29">Step 29</a><h3>Battery holder with its cells</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_29.webp" alt="Step 29: Battery holder with its cells" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_2_18650_holder.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>2 × 18650 holder</small></div><div class="pc"><div class="pc-img"><img src="img/part_18650_cell.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>18650 cell</small></div></div>
+      <ol class="do"><li>Measure each cell: they must be within 0.05 V of each other.</li><li>Put the cells in the holder the right way round (+ to the + mark).</li><li>Measure across the holder&#x27;s two leads: about 7.4 V (6.0–8.4 V) means the two cells are in series, as the electronics need. About 3.7 V means the holder is parallel: stop and ask.</li><li>Set the holder between the cleats at the left end. Its leads end in the XT30 plug: leave it unplugged.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Multimeter</span></div></dd><dt>Check</dt><dd>The holder sits flat between the cleats. Pack voltage 7.4–8.4 V.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-30">
+  <div class="step-head"><a class="step-no" href="#step-30">Step 30</a><h3>Battery strap</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_30.webp" alt="Step 30: Battery strap" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_battery_strap.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Battery strap</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_m3_10_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M3 × 10 button screw</small></div></div>
+      <ol class="do"><li>Lay the strap across both cells and screw it into the two bosses with the M3 × 10.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.6 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2.5 mm hex key</span></div></dd><dt>Check</dt><dd>The cells cannot lift out of the holder.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-31">
+  <div class="step-head"><a class="step-no" href="#step-31">Step 31</a><h3>Box onto the beam</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_31.webp" alt="Step 31: Box onto the beam" loading="lazy" width="1400" height="980"></div><div class="detail-card"><img src="img/step_31_detail.webp" alt="Step 31 close-up: Box onto the beam" loading="lazy" width="720" height="720"><div><strong>Close-up detail</strong>Click image to enlarge</div></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc sub"><div class="pc-img"><img src="img/sub_pod_31.webp" alt="" loading="lazy" width="360" height="280"></div><small>Electronics box</small><i>from steps 26–30</i></div><div class="pc"><div class="pc-img"><img src="img/part_m5_flat_washer_10.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 flat washer, Ø10</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_12_socket_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 × 12 socket screw</small></div></div>
+      <ol class="do"><li>Set the box on the beam, centred left to right, the socket and switch at the front.</li><li>Slide the T-nuts under the two floor holes.</li><li>Drop an M5 flat washer into each floor hole. Without it the screw hits the bottom of the slot before it clamps.</li><li>Put medium threadlocker on the two M5 × 12 screws and screw them down into the T-nuts. Stop at 1 N·m: more crushes the printed floor.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">1 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>4 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Medium threadlocker</span></div></dd><dt>Check</dt><dd>The box does not move on the beam.</dd></dl>
+      
+    </div>
+  </div>
+</article></section><section id="ch-6" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#ch-6">06. Main assembly</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>Join everything into one carriage, fit the roller motor and close the box.</p><div class="chapter-meta">Steps 32–42</div></header>
+<article class="step" id="step-32">
+  <div class="step-head"><a class="step-no" href="#step-32">Step 32</a><h3>Slide both side plates on</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_32.webp" alt="Step 32: Slide both side plates on" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc sub"><div class="pc-img"><img src="img/sub_frame_32.webp" alt="" loading="lazy" width="360" height="280"></div><small>Beam and box</small><i>from steps 17–31</i></div><div class="pc sub"><div class="pc-img"><img src="img/sub_roller_32.webp" alt="" loading="lazy" width="360" height="280"></div><small>Roller</small><i>from steps 13–15</i></div><div class="pc sub"><div class="pc-img"><img src="img/sub_bogie_32.webp" alt="" loading="lazy" width="360" height="280"></div><small>Right side frame</small><i>from steps 1–9</i></div><div class="pc sub"><div class="pc-img"><img src="img/sub_bogie_L_32.webp" alt="" loading="lazy" width="360" height="280"></div><small>Left side frame</small><i>from steps 1–12</i></div></div>
+      <ol class="do"><li>Hold the roller under the beam, rod parallel to it.</li><li>Slide the right side frame on: beam end into the square pocket, rod end into the 684 bearing.</li><li>Do the same with the left side frame.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>Both plates sit flat against the beam ends. The roller spins freely.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-33">
+  <div class="step-head"><a class="step-no" href="#step-33">Step 33</a><h3>Beam end screws</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_33.webp" alt="Step 33: Beam end screws" loading="lazy" width="1400" height="980"></div><div class="detail-card"><img src="img/step_33_detail.webp" alt="Step 33 close-up: Beam end screws" loading="lazy" width="720" height="720"><div><strong>Close-up detail</strong>Click image to enlarge</div></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_m5_12_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 × 12 button screw</small></div></div>
+      <ol class="do"><li>Screw one M5 × 12 into each beam end through the plate.</li><li>Tighten both a little at a time. They pull the beam into the pockets.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">3–4 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>3 mm hex key</span></div></dd><dt>Check</dt><dd>Measure the frame diagonals: they must match within 0.5 mm.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-34">
+  <div class="step-head"><a class="step-no" href="#step-34">Step 34</a><h3>25GA motor into its housing</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_34.webp" alt="Step 34: 25GA motor into its housing" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_25ga_motor_housing.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA motor housing</small><i>ASA · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_gearmotor.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA gearmotor</small></div></div>
+      <ol class="do"><li>On the bench: solder a 100 nF capacitor across the 25GA&#x27;s two motor tabs, and a 2-wire lead about 40 cm long.</li><li>Slide the motor into the ASA housing from the back.</li><li>Line up the motor&#x27;s face holes with the two holes in the housing&#x27;s inner wall.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>The motor slides in without force and does not rattle.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-35">
+  <div class="step-head"><a class="step-no" href="#step-35">Step 35</a><h3>Two face screws, through the open front</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_35.webp" alt="Step 35: Two face screws, through the open front" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_m3_6_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M3 × 6 button screw</small></div></div>
+      <ol class="do"><li>Put threadlocker on both M3 × 6 screws.</li><li>Reach in through the front opening and screw them into the motor face.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.6 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Medium threadlocker</span></div></dd><dt>Check</dt><dd>The motor no longer slides in the housing.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-36">
+  <div class="step-head"><a class="step-no" href="#step-36">Step 36</a><h3>Printed coupler with two brass inserts</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_36.webp" alt="Step 36: Printed coupler with two brass inserts" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_shaft_coupler_printed_2_heat_set_inserts.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Shaft coupler (printed, 2 heat-set inserts)</small><i>PETG · printed</i></div></div>
+      <ol class="do"><li>Heat each of the two M3 × 4 brass inserts with the soldering iron (about 200–220 °C, an estimate for PETG) and press it straight down into its pocket in the coupler until flush. Let it cool.</li><li>Screw an M3 × 4 grub screw into each insert, not yet tight.</li><li>Push the coupler onto the motor shaft as far as it goes.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Soldering iron</span><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>1.5 mm hex key</span></div></dd><dt>Check</dt><dd>Both inserts are square and flush.</dd></dl>
+      <div class="note"><b>Careful</b>Keep the iron straight over the pocket. A crooked insert will not take the grub.</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-37">
+  <div class="step-head"><a class="step-no" href="#step-37">Step 37</a><h3>Roller motor onto the right plate</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_37.webp" alt="Step 37: Roller motor onto the right plate" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc sub"><div class="pc-img"><img src="img/sub_ga25_37.webp" alt="" loading="lazy" width="360" height="280"></div><small>25GA roller motor</small><i>from steps 34–36</i></div></div>
+      <ol class="do"><li>Slide the whole 25GA pod over the rod end sticking out of the right plate.</li><li>Turn it so the two holes on top face up and the flange holes line up.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>The rod end is fully inside the coupler and the flange sits flat on the plate.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-38">
+  <div class="step-head"><a class="step-no" href="#step-38">Step 38</a><h3>Tighten the coupler through the two holes</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_38.webp" alt="Step 38: Tighten the coupler through the two holes" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Turn the roller until a grub screw shows under each hole on top of the housing.</li><li>Through the hole nearer the plate, tighten the grub onto the rod&#x27;s flat.</li><li>Through the outer hole, tighten the grub onto the motor shaft&#x27;s flat.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.4 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>1.5 mm hex key</span></div></dd><dt>Check</dt><dd>Hold the housing and twist the roller: nothing slips.</dd></dl>
+      <div class="note"><b>Careful</b>The proto has no plugs for these two holes. Cover them with a piece of tape.</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-39">
+  <div class="step-head"><a class="step-no" href="#step-39">Step 39</a><h3>Three flange screws</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_39.webp" alt="Step 39: Three flange screws" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_m3_6_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>3×</b><small>M3 × 6 button screw</small></div></div>
+      <ol class="do"><li>Reach past the housing with the long key.</li><li>Screw the three M3 × 6 through the flange into the plate, a little at a time.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.6 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2 mm hex key, 60 mm long</span></div></dd><dt>Check</dt><dd>The flange is pulled down evenly all round.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-40">
+  <div class="step-head"><a class="step-no" href="#step-40">Step 40</a><h3>Roller motor rear cap</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_40.webp" alt="Step 40: Roller motor rear cap" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_25ga_cap_gasket.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA cap gasket</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_rear_cap.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA rear cap</small><i>ASA · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_wire_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA wire grommet</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_m3_8_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>3×</b><small>M3 × 8 button screw</small></div></div>
+      <ol class="do"><li>Thread the motor lead through the TPU grommet and push it into the rear cap.</li><li>Lay the TPU gasket on the housing&#x27;s back face.</li><li>Fit the cap and its three M3 × 8 screws.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.6 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2 mm hex key</span></div></dd><dt>Check</dt><dd>The cap sits evenly with no gap.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-41">
+  <div class="step-head"><a class="step-no" href="#step-41">Step 41</a><h3>Left bearing cap</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_41.webp" alt="Step 41: Left bearing cap" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_left_bearing_cap_long_dome_printed.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Left bearing cap, long dome (printed)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_m3_6_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M3 × 6 button screw</small></div></div>
+      <ol class="do"><li>Put the cap over the rod end on the outside of the left plate. Its long dome covers the rod&#x27;s extra 10 mm.</li><li>Screw it down with two M3 × 6.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.6 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2 mm hex key</span></div></dd><dt>Check</dt><dd>The roller still spins freely.</dd></dl>
+      
+    </div>
+  </div>
+</article>
+<article class="step" id="step-42">
+  <div class="step-head"><a class="step-no" href="#step-42">Step 42</a><h3>Connect the motors and switches, then close the box</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_42.webp" alt="Step 42: Connect the motors and switches, then close the box" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_proto_cover_petg.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Proto cover (PETG)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_m3_8_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>6×</b><small>M3 × 8 button screw</small></div></div>
+      <ol class="do"><li>Slide black braided sleeve over each outside cable run: 6 mm on the left N20 lead and on the end-stop leads, 8 mm on the right N20 lead plus the roller lead. Each run goes from the motor or switch to the box grommet. The braid stretches over the plug.</li><li>Cut each sleeve 5 mm short of the grommet lip and seal both ends with 2 cm of heat-shrink.</li><li>Feed the left N20 lead and both end-stop leads in through the left grommets, the right N20 lead and the roller lead through the right one.</li><li>Connect them as in the bench wiring steps: motor wires into the screw terminals, encoder and switch wires to their pins.</li><li>Tie the leads to the beam with cable ties so nothing can touch the roller or the wheels.</li><li>Set the cover on (its lip goes inside the walls) and screw in the six M3 × 8.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">0.6 N·m</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2.5 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Small screwdriver</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Cable ties</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Scissors</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Heat gun or lighter (heat-shrink)</span></div></dd><dt>Check</dt><dd>The cover sits flat and no lead is pinched. Spin each wheel and the roller by hand: no wire touches them.</dd></dl>
+      <div class="note"><b>Careful</b>Flat battery: switch off, unplug the XT30, take the cover off and swap in two charged cells (within 0.05 V of each other). Charge cells only outside the robot.</div>
+    </div>
+  </div>
+</article></section><section id="ch-7" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#ch-7">07. On the rails</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>Put the carriage on the rails, set the bottom wheels and fit the rail-end stops.</p><div class="chapter-meta">Steps 43–45</div></header>
+<article class="step" id="step-43">
+  <div class="step-head"><a class="step-no" href="#step-43">Step 43</a><h3>Slide it onto the rails from the end</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_43.webp" alt="Step 43: Slide it onto the rails from the end" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Hold the carriage level at the open end of the rails.</li><li>Top wheels go over each rail, bottom wheels under it.</li><li>Push it on slowly.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>It rolls along the rails by hand.</dd></dl>
+      <div class="note"><b>Careful</b>Two people make this easier: one per side.</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-44">
+  <div class="step-head"><a class="step-no" href="#step-44">Step 44</a><h3>Set the bottom wheels</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_44.webp" alt="Step 44: Set the bottom wheels" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>On each side, loosen the bottom wheel&#x27;s nyloc nut a little.</li><li>From below, turn the M3 grub screw in the plate&#x27;s bottom edge with a 1.5 mm hex key until the bottom wheel just touches the rail, then a quarter turn more.</li><li>Tighten the nut. The grub screw holds the wheel up, the nut keeps it from rocking. Do the other side.</li></ol>
+      <dl class="spec"><dt>Torque</dt><dd class="tq">Snug, about 1 N·m (an estimate: a nyloc nut on a printed plate)</dd><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>3 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>8 mm spanner</span><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>1.5 mm hex key</span></div></dd><dt>Check</dt><dd>No rattle, and the carriage rolls by hand with no tight spots.</dd></dl>
+      <div class="note"><b>Careful</b>Too tight and the small N20s cannot pull the robot. Too loose and the drive wheels slip. Plates printed before 10 Dec 2026 have no grub hole: pack the slot under the screw instead (two short headless screws work).</div>
+    </div>
+  </div>
+</article>
+<article class="step" id="step-45">
+  <div class="step-head"><a class="step-no" href="#step-45">Step 45</a><h3>Rail-end stops on the left rail</h3></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_45.webp" alt="Step 45: Rail-end stops on the left rail" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      
+      <ol class="do"><li>Print the two PETG rail stops (proto_rail_stop_x2 in hardware/cad/stl/first-robot/PETG).</li><li>Cut two 20 × 10 mm pads from any 3–5 mm soft foam or rubber scrap (packing foam, an old mouse pad) and tape one onto each stop&#x27;s flag, on the side that faces the robot.</li><li>Slide an M5 drop-in T-nut into the top slot at each end of the LEFT rail. Fix a stop onto each with an M5 × 8 button screw, the key on its underside in the rail&#x27;s groove.</li><li>Push the robot by hand to where each pass must end and move the stop so the switch clicks there.</li><li>Tighten both stops.</li></ol>
+      <dl class="spec"><dt>Tools</dt><dd><div class="chips"><span class="chip"><svg class="key-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v8.5h7v3H3z" fill="currentColor"/></svg>2.5 mm hex key</span><span class="chip"><svg class="tool-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.6 7.6 7a3.6 3.6 0 0 1 4.6-4.9L10 4.3l.4 1.3 1.3.4 2.2-2.2A3.6 3.6 0 0 1 9 8.4l-5.6 5.6z" fill="currentColor"/></svg>Scissors</span></div></dd><dt>Check</dt><dd>The switch roller presses the pad and clicks before anything else touches the stop.</dd></dl>
+      
+    </div>
+  </div>
+</article></section><section id="ch-8" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#ch-8">08. Not fitted on this build</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>Parts the CAD still draws but this robot leaves out.</p><div class="chapter-meta">Steps 46–46</div></header>
+<article class="step" id="step-46">
+  <div class="step-head"><a class="step-no" href="#step-46">Step 46</a><h3>Charge socket: skip</h3><span class="kit-badge">Not fitted: skip</span></div>
+  <div class="step-grid">
+    <div class="figure">
+      <div class="pic-box"><img class="pic" src="img/step_46.webp" alt="Step 46: Charge socket: skip" loading="lazy" width="1400" height="980"></div>
+    </div>
+    <div class="info">
+      <div class="parts-tray" aria-label="Parts for this step"><div class="pc"><div class="pc-img"><img src="img/part_charge_socket_5_5_2_5_panel.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Charge socket 5.5 × 2.5 (panel)</small></div><div class="pc"><div class="pc-img"><img src="img/part_charge_socket_nut.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Charge socket nut</small></div></div>
+      <ol class="do"><li>Skip this step. The proto has no charge socket: take the cells out and use a separate charger.</li><li>The printed box still has the socket&#x27;s Ø11 hole left of the switch: keep it taped shut.</li></ol>
+      <dl class="spec"><dt>Check</dt><dd>Nothing to fit.</dd></dl>
+      
+    </div>
+  </div>
+</article></section>
+<section id="test" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#test">09. First run</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>Do these in order. Keep the USB serial console open: every check reads from it.</p></header><div class="finish-box"><img class="finish" src="img/cover.webp" alt="The finished carriage on its rails" loading="lazy" width="1800" height="1100"></div><div class="ref-blocks"><div class="ref-block"><h3>Power-up, in order</h3><p>From firmware/PROTO_WIRING.md, section 6.</p><div class="tbl-wrap"><table><thead><tr><th>Step</th><th>Do</th><th>Pass</th></tr></thead><tbody><tr><td>1. Lift it</td><td>Carriage off the rails, on a box, wheels free.</td><td>Wheels and roller can spin freely</td></tr><tr><td>2. Cells</td><td>Switch OFF, two freshly charged cells in the holder (new cells need charging too), XT30 plugged in.</td><td>Each cell 4.0–4.2 V, within 0.05 V</td></tr><tr><td>3. Console</td><td>USB in, serial monitor at 115200, switch ON. Type STATUS.</td><td>v_bat 7.2–8.4 V, no fault</td></tr><tr><td>4. End-stops</td><td>Press each switch by hand, type STATUS each time.</td><td>lim = 1 (front), 2 (rear)</td></tr><tr><td>5. Motors</td><td>COUNTS_RESET, SPEED_SET:20, START_CLEAN. After a few seconds STOP, then COUNTS.</td><td>Both wheels turn forward, the roller spins, both counts positive and close</td></tr><tr><td>6. On the rails</td><td>Set the bottom wheels, then run the drive grip test below.</td><td>Slip at most 2 % (target)</td></tr><tr><td>7. Calibrate</td><td>Measure the counts per metre (below) and type CAL_CPM:&lt;value&gt;.</td><td>Saved; the robot stops where you expect</td></tr></tbody></table></div></div><div class="ref-block"><h3>If something is wrong</h3><p>The usual causes, fastest fix first.</p><div class="tbl-wrap"><table><thead><tr><th>You see</th><th>Fix</th></tr></thead><tbody><tr><td>A wheel turns backwards</td><td>Swap that motor&#x27;s two wires (M1, M2) in its screw terminal.</td></tr><tr><td>A wheel turns forward but its count is negative</td><td>Swap that encoder&#x27;s C1 and C2 wires.</td></tr><tr><td>DRIVE_STALL at once</td><td>A driver&#x27;s SLP pin is not at 3.3 V, or an encoder has no power (VCC to 3.3 V).</td></tr><tr><td>Count rises but the wheel does not turn</td><td>The printed drive wheel slips on the shaft: fit a spare wheel.</td></tr><tr><td>Roller turns the wrong way</td><td>Swap the roller&#x27;s two motor wires. Never in software: it has no reverse on purpose.</td></tr><tr><td>START_CLEAN refused, battery low</td><td>Charge: it needs 7.2 V (3.6 V a cell) to start.</td></tr><tr><td>No (proto build) in the banner</td><td>Flashed the product build: run pio run -e proto -t upload again.</td></tr><tr><td>v_bat reads 0 or an I2C fault</td><td>INA219: SDA on 22, SCL on 23, VCC on 3.3 V, GND joined.</td></tr></tbody></table></div></div><div class="ref-block"><h3>Drive grip test</h3><p>From docs/test-plan.md. The printed drive wheel is held only by the shaft&#x27;s flat, so prove it.</p><div class="tbl-wrap"><table><thead><tr><th>Part</th><th>How</th><th>Pass</th><th>If it fails</th></tr></thead><tbody><tr><td>(a) By hand</td><td>Hold the housing and twist the drive wheel</td><td>No play on the shaft</td><td>Fit a spare wheel; a drop of thin CA glue on the shaft flat as a backup</td></tr><tr><td>(b) On the rails</td><td>COUNTS_RESET, drive 1.00 m, COUNTS; compare with a tape. Three times each way</td><td>Slip at most 2 % (target)</td><td>Rail slip: push the bottom wheel harder up and clean the rail with alcohol</td></tr></tbody></table></div></div><div class="ref-block"><h3>Calibrate the distance</h3><p>The counts per metre in the firmware are a model value. Measure the real one once, on the rails (firmware/README.md).</p><ol class="rules"><li>Put a strip of tape on the rail at one end plate&#x27;s edge (the start mark).</li><li>Serial console: COUNTS_RESET, SPEED_SET:20, START_CLEAN.</li><li>Let it run about 500 mm, then type PAUSE.</li><li>Measure from the start mark to the same end-plate edge, for example 503 mm.</li><li>Type COUNTS: note the mean, for example mean=25050.</li><li>Counts per metre = mean ÷ metres, here 25050 ÷ 0.503 = 49,800. Do it three times and take the average.</li><li>Type STOP, then CAL_CPM:49800 (your number). The robot saves it.</li></ol></div><div class="ref-block"><h3>ESP32 pin map</h3><p>Read from the firmware when this manual was built.</p><div class="tbl-wrap"><table><thead><tr><th>ESP32 pin</th><th>Goes to</th></tr></thead><tbody><tr><td>16</td><td>DRV8833 #1 AIN1 (left wheel)</td></tr><tr><td>17</td><td>DRV8833 #1 AIN2 (left wheel)</td></tr><tr><td>18</td><td>DRV8833 #1 BIN1 (right wheel)</td></tr><tr><td>19</td><td>DRV8833 #1 BIN2 (right wheel)</td></tr><tr><td>25</td><td>DRV8833 #2 AIN1 + BIN1, joined (roller)</td></tr><tr><td>22</td><td>INA219 SDA</td></tr><tr><td>23</td><td>INA219 SCL</td></tr><tr><td>32</td><td>Front end-stop NO</td></tr><tr><td>33</td><td>Rear (home) end-stop NO</td></tr><tr><td>34</td><td>Left encoder C1 (A) + 10 kΩ to 3.3 V</td></tr><tr><td>35</td><td>Left encoder C2 (B) + 10 kΩ to 3.3 V</td></tr><tr><td>36 (VP)</td><td>Right encoder C1 (A) + 10 kΩ to 3.3 V</td></tr><tr><td>39 (VN)</td><td>Right encoder C2 (B) + 10 kΩ to 3.3 V</td></tr></tbody></table></div></div><div class="ref-block"><h3>Torque reference</h3><p>Every screw in one table.</p><div class="tbl-wrap"><table><thead><tr><th>Fastener</th><th>Torque</th><th>Notes</th></tr></thead><tbody><tr><td>M5 × 25 rear-wheel screws (2)</td><td>3–4 N·m</td><td>Firm with the spanner on the nyloc nut</td></tr><tr><td>M5 nyloc, bottom wheel in the slot (2)</td><td>About 1 N·m (estimate)</td><td>Set on the rails: push the wheel up, then tighten</td></tr><tr><td>M5 × 12 beam-end screws (2)</td><td>3–4 N·m</td><td></td></tr><tr><td>M5 × 12 box clamps on M5 washers (2)</td><td>1 N·m</td><td>Medium threadlocker. More crushes the printed floor</td></tr><tr><td>M3 × 45 N20 cap screws (4)</td><td>0.6 N·m</td><td>Start straight by hand; they thread into the plate</td></tr><tr><td>M3 into printed parts: 25GA face, flange, cap; bearing cap; switch shelves; strap; cover</td><td>0.6 N·m</td><td>Snug, then stop</td></tr><tr><td>M2 × 14 end-stop screws into M2 nuts (4)</td><td>Snug</td><td>Medium threadlocker</td></tr><tr><td>M3 × 8 perfboard screws (4)</td><td>0.3 N·m, just snug</td><td></td></tr><tr><td>M3 × 4 grubs: coupler (2), end plugs (2)</td><td>0.4 N·m</td><td>On the shaft flats</td></tr></tbody></table></div></div></div></section>
+<section id="parts" class="chapter-sec"><header class="chapter-head"><div class="chapter-top"><h2><a class="sec-anchor" href="#parts">10. Parts list</a></h2><a class="back-toc" href="#toc">↑ Contents</a></div><p>Everything in the carriage, both sides counted. Check the box before you start.</p><div class="chapter-meta">122 parts · 59 kinds</div></header><div class="inv-grid" style="margin-top:20px"><div class="pc"><div class="pc-img"><img src="img/part_18650_cell.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>18650 cell</small></div><div class="pc"><div class="pc-img"><img src="img/part_2_18650_holder.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>2 × 18650 holder</small></div><div class="pc"><div class="pc-img"><img src="img/part_2020_v_slot_beam_350_mm.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>2020 V-slot beam, 350 mm</small></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_cap_gasket.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA cap gasket</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_gearmotor.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA gearmotor</small></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_motor_housing.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA motor housing</small><i>ASA · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_rear_cap.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA rear cap</small><i>ASA · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_25ga_wire_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>25GA wire grommet</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_5_v_buck_module.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>5 V buck module</small></div><div class="pc"><div class="pc-img"><img src="img/part_684_2rs_bearing.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>684-2RS bearing</small></div><div class="pc"><div class="pc-img"><img src="img/part_688_2rs_bearing.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>688-2RS bearing</small></div><div class="pc"><div class="pc-img"><img src="img/part_battery_strap.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Battery strap</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_charge_socket_5_5_2_5_panel.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Charge socket 5.5 × 2.5 (panel)</small></div><div class="pc"><div class="pc-img"><img src="img/part_charge_socket_nut.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Charge socket nut</small></div><div class="pc"><div class="pc-img"><img src="img/part_drv8833_driver_n20s.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>DRV8833 driver (N20s)</small></div><div class="pc"><div class="pc-img"><img src="img/part_drv8833_driver_roller.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>DRV8833 driver (roller)</small></div><div class="pc"><div class="pc-img"><img src="img/part_drive_wheel_with_hub_printed_one_piece.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Drive wheel with hub (printed, one piece)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_drum_end_plug_printed.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Drum end plug (printed)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_esp32_dev_board_on_headers.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>ESP32 dev board on headers</small></div><div class="pc"><div class="pc-img"><img src="img/part_ina219_module.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>INA219 module</small></div><div class="pc"><div class="pc-img"><img src="img/part_l_proto_flail_collar.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>L proto flail collar</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_left_bearing_cap_long_dome_printed.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Left bearing cap, long dome (printed)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_mr105_2rs_bearing.webp" alt="" loading="lazy" width="360" height="280"></div><b>8×</b><small>MR105-2RS bearing</small></div><div class="pc"><div class="pc-img"><img src="img/part_mini_v_wheel.webp" alt="" loading="lazy" width="360" height="280"></div><b>4×</b><small>Mini V-wheel</small></div><div class="pc"><div class="pc-img"><img src="img/part_n20_cap_gasket.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>N20 cap gasket</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_n20_gearmotor_with_hall_encoder.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>N20 gearmotor with Hall encoder</small></div><div class="pc"><div class="pc-img"><img src="img/part_n20_motor_cap.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>N20 motor cap</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_n20_rear_cap.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>N20 rear cap</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_n20_wire_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>N20 wire grommet</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_perfboard_9_7_cm.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Perfboard 9 × 7 cm</small></div><div class="pc"><div class="pc-img"><img src="img/part_proto_box_petg.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Proto box (PETG)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_proto_cover_petg.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Proto cover (PETG)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_r_proto_flail_collar.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>R proto flail collar</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_rail_wiper_with_switch_shelf.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Rail wiper with switch shelf</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_rocker_power_switch_dpst.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Rocker power switch (DPST)</small></div><div class="pc"><div class="pc-img"><img src="img/part_roller_lever_micro_switch.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Roller-lever micro-switch</small></div><div class="pc"><div class="pc-img"><img src="img/part_shaft_coupler_printed_2_heat_set_inserts.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Shaft coupler (printed, 2 heat-set inserts)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_side_plate_with_bottom_wheel_slot_printed_left_l.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Side plate with bottom-wheel slot (printed), left (L)</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_side_plate_with_bottom_wheel_slot_printed_right.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Side plate with bottom-wheel slot (printed), right</small><i>PETG · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_wheel_spacer.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Wheel spacer</small></div><div class="pc"><div class="pc-img"><img src="img/part_wheel_spacer_wheel_kit.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>Wheel spacer (wheel kit)</small></div><div class="pc"><div class="pc-img"><img src="img/part_proto_stop_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>proto stop grommet</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_proto_wall_grommet.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>proto wall grommet</small><i>TPU 95A · printed</i></div><div class="pc"><div class="pc-img"><img src="img/part_upvc_pipe_40_320_mm.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>uPVC pipe Ø40, 320 mm</small></div><div class="pc"><div class="pc-img"><img src="img/part_4_steel_rod_400_mm_bought_uncut.webp" alt="" loading="lazy" width="360" height="280"></div><b>1×</b><small>Ø4 steel rod, 400 mm (bought, uncut)</small></div><div class="pc"><div class="pc-img"><img src="img/part_m2_nut.webp" alt="" loading="lazy" width="360" height="280"></div><b>4×</b><small>M2 nut</small></div><div class="pc"><div class="pc-img"><img src="img/part_m2_14_socket_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>4×</b><small>M2 × 14 socket screw</small></div><div class="pc"><div class="pc-img"><img src="img/part_m3_10_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M3 × 10 button screw</small></div><div class="pc"><div class="pc-img"><img src="img/part_m3_45_socket_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>4×</b><small>M3 × 45 socket screw</small></div><div class="pc"><div class="pc-img"><img src="img/part_m3_6_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>7×</b><small>M3 × 6 button screw</small></div><div class="pc"><div class="pc-img"><img src="img/part_m3_8_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>15×</b><small>M3 × 8 button screw</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_t_nut.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 T-nut</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_button_screw_long.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 button screw, long</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_flat_washer_10.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 flat washer, Ø10</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_nyloc_nut.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 nyloc nut</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_nyloc_nut_wheel_kit.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 nyloc nut (wheel kit)</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_12_button_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 × 12 button screw</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_12_socket_screw.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 × 12 socket screw</small></div><div class="pc"><div class="pc-img"><img src="img/part_m5_25_button_screw_wheel_kit.webp" alt="" loading="lazy" width="360" height="280"></div><b>2×</b><small>M5 × 25 button screw (wheel kit)</small></div></div><div class="ref-blocks" style="margin-top:24px"><div class="ref-block"><h3>Also needed, not in the pictures</h3><p>Wires and small electrical parts the CAD does not draw.</p><div class="tbl-wrap"><table><thead><tr><th>Part</th><th>Count</th><th>Job</th></tr></thead><tbody><tr><td>Inline blade fuse holder + 3 A fuse</td><td>1</td><td>On the battery + wire, close to the battery</td></tr><tr><td>XT30 plug pair</td><td>1</td><td>Battery connector: fits one way only</td></tr><tr><td>2-pin screw terminals, 5 mm pitch</td><td>3</td><td>Motor wires onto the perfboard: left wheel, right wheel, roller</td></tr><tr><td>Capacitors 470 µF 16 V</td><td>2</td><td>Across VM and GND at each motor driver</td></tr><tr><td>Capacitors 100 nF</td><td>4</td><td>Across each motor&#x27;s two tabs (3 motors, 1 spare)</td></tr><tr><td>10 kΩ resistors</td><td>4</td><td>Encoder pull-ups to 3.3 V</td></tr><tr><td>Female header strips</td><td>as needed</td><td>Sockets for the ESP32 and the two drivers</td></tr><tr><td>Hook-up wire, heat-shrink, cable ties</td><td></td><td>Thick wire on the battery → drivers path</td></tr><tr><td>PETG rail-end stops + EVA foam pads</td><td>2</td><td>proto_rail_stop_x2 in hardware/cad/stl/first-robot/PETG; M5 × 8 + drop-in T-nut each</td></tr></tbody></table></div></div></div></section>
+</main>
+<footer class="foot wrap">
+  <p>Made from the CAD model on 12 Dec 2026.</p>
+  <p>Wiring follows <code>firmware/PROTO_WIRING.md</code>; checks and torques come from <code>docs/test-plan.md</code>.</p>
+</footer>
+<dialog class="zoom" id="zoom" aria-label="Enlarged diagram">
+  <button type="button" class="z-close" aria-label="Close diagram">Close [Esc]</button>
+  <img alt="">
+  <div class="z-cap"></div>
+</dialog>
+<script>(() => {
+  const dlg = document.getElementById("zoom");
+  if (!dlg || !dlg.showModal) return;
+  const zImg = dlg.querySelector("img");
+  const zCap = dlg.querySelector(".z-cap");
+  const closeBtn = dlg.querySelector(".z-close");
+  document.addEventListener("click", (ev) => {
+    const img = ev.target.closest(".figure .pic, .detail-card img, .finish");
+    if (!img) return;
+    zImg.src = img.currentSrc || img.src;
+    zImg.alt = img.alt || "";
+    zCap.textContent = img.alt || "";
+    dlg.showModal();
+  });
+  closeBtn.addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close(); });
+})();</script>
+</body>
+</html>

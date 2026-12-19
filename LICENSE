@@ -1,0 +1,39 @@
+A.R.C. View and Test Licence
+Copyright (c) 2026 Atharva Shinde. All rights reserved.
+
+This licence covers everything in this repository: code, CAD files, drawings,
+circuit board files, print files, documents and images ("the Work").
+
+1. You may, free of charge:
+   a. view and read the Work;
+   b. download it and keep a private copy for testing;
+   c. open the design files, and compile and run the software (including its
+      simulator and the firmware), privately, to test or evaluate it. You may
+      change settings such as passwords and ports if a test needs it.
+
+2. Without written permission from the copyright holder, you may not:
+   a. fork, mirror, publish, share or redistribute the Work;
+   b. modify the Work beyond the settings in 1c, or include any of it in
+      another project or product;
+   c. print, manufacture or build the robot or its parts from the Work;
+   d. sell, sublicense or use the Work commercially, or for any purpose other
+      than testing or evaluating it;
+   e. use the Work to train machine learning models.
+
+3. If the Work is hosted on a service such as GitHub, its users also have the
+   rights that the service's own terms give them (GitHub's terms let users view
+   and fork public repositories within GitHub). This licence grants nothing
+   beyond those rights. A fork made that way stays under this licence.
+
+4. Third-party software and parts named in the Work belong to their owners and
+   stay under their own licences. Nothing here limits rights that the law gives
+   you and that cannot be waived.
+
+5. If you break these terms, your permission ends and you must delete your
+   copies.
+
+6. The Work is provided "as is", without warranty of any kind. The copyright
+   holder is not liable for any claim or damage arising from it.
+
+To ask for permission, contact the copyright holder through the GitHub account
+that hosts this repository.

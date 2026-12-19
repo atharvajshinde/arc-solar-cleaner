@@ -1,0 +1,2 @@
+# Real LoRaWAN keys (copy src/lora_keys.example.h). Never commit them.
+src/lora_keys.h

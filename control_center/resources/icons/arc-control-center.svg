@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>A.R.C. Control Center</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3036"/>
+      <stop offset="1" stop-color="#16191c"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#bg)"/>
+  <g transform="translate(19.2 21.5) scale(0.64)">
+    <g fill="none" stroke="#ECEAE4" stroke-width="15" stroke-linejoin="miter" stroke-miterlimit="10">
+      <path d="M48.40 110.62 A46 46 0 1 1 91.60 110.62"/>
+      <path d="M40.00 84.00 L70 66.70 L100.00 84.00"/>
+    </g>
+    <g fill="none" stroke="#3daee9" stroke-width="7" stroke-linejoin="miter" stroke-miterlimit="10">
+      <path d="M2 123.50 L138 123.50"/>
+    </g>
+  </g>
+</svg>

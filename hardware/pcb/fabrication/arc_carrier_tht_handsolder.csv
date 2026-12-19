@@ -1,0 +1,11 @@
+Designator,Value,Footprint,LCSC Part #,MPN,Description
+H1,1x19 F socket (DevKitC J2),PinSocket_1x19_P2.54mm_Vertical,C2932678,kinghelm KH-2.54FH-1X19P-H8.5,"ESP32-DevKitC 38-pin, 3V3..5V row"
+H2,1x19 F socket (DevKitC J3),PinSocket_1x19_P2.54mm_Vertical,C2932678,kinghelm KH-2.54FH-1X19P-H8.5,"ESP32-DevKitC 38-pin, GND..CLK row"
+J1,BATT 3S,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012,JST B2B-XH-A(LF)(SN),"Battery in: 1 = +, 2 = -"
+J2,DRIVE L,JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical,C144397,JST B6B-XH-A(LF)(SN),Left N20 + encoder: M+ M- GND 3V3 A B
+J3,DRIVE R,JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical,C144397,JST B6B-XH-A(LF)(SN),Right N20 + encoder: M+ M- GND 3V3 A B (crossed on board)
+J4,ROLLER,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012,JST B2B-XH-A(LF)(SN),25GA roller motor
+J5,BLOWER,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012,JST B2B-XH-A(LF)(SN),"5015 blower: 1 = switched GND (-), 2 = +V"
+J6,END F,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012,JST B2B-XH-A(LF)(SN),Front end-stop switch to GND
+J7,END R,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012,JST B2B-XH-A(LF)(SN),Rear end-stop switch to GND
+J8,I2C,JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,C144395,JST B4B-XH-A(LF)(SN),Spare I2C: 3V3 GND SDA SCL

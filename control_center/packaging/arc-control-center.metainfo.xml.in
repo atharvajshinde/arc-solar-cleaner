@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>@ARC_APP_ID@</id>
+  <name>A.R.C. Control Center</name>
+  <summary>Operator station for the A.R.C. solar-panel cleaning robot</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <developer id="local.projectarc">
+    <name>Project A.R.C.</name>
+  </developer>
+  <description>
+    <p>Runs, monitors and commissions the A.R.C. waterless cleaning gantry for photovoltaic panels.</p>
+    <ul>
+      <li>Live state, position on the rail, battery, current, skew and roller thermal duty</li>
+      <li>Multi-pass cleaning programs that wait out the roller's thermal rest</li>
+      <li>Every cleaning run saved with full telemetry, replayable, with PDF reports</li>
+      <li>Guided bench commissioning and distance calibration</li>
+      <li>Firmware updates over Wi-Fi with automatic roll-back</li>
+      <li>A built-in simulator that runs the robot's own firmware logic</li>
+    </ul>
+  </description>
+  <url type="homepage">https://project-a-r-c.vercel.app/</url>
+  <launchable type="desktop-id">@ARC_APP_ID@.desktop</launchable>
+  <provides>
+    <binary>arc-control-center</binary>
+    <binary>arc-robot-sim</binary>
+  </provides>
+  <releases>
+    <release version="@PROJECT_VERSION@" date="2026-11-26"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

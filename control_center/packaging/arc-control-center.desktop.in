@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=A.R.C. Control Center
+GenericName=Robot Operator Station
+Comment=Run, monitor and commission the A.R.C. solar-panel cleaning robot
+Exec=arc-control-center %f
+Icon=@ARC_APP_ID@
+Terminal=false
+Categories=Qt;KDE;Utility;Engineering;
+Keywords=robot;solar;pv;cleaning;telemetry;esp32;arc;
+StartupNotify=true
+StartupWMClass=arc-control-center
+X-KDE-StartupNotify=true
+Actions=Simulator;
+
+[Desktop Action Simulator]
+Name=Open with the simulator
+Exec=arc-control-center --sim

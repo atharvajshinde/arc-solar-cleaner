@@ -169,7 +169,7 @@ The Wi-Fi password in the firmware can be read by anyone who can see this code. 
 
 ## How it was made
 
-Designed, built and tested by our team. AI tools were used heavily for the code, CAD and docs.
+Designed, built and tested by our team. AI tools were used code.
 
 ## Licence
 
